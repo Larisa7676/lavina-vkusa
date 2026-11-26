@@ -9,7 +9,7 @@
 .hero__art { position: relative; height: 212px; display: grid; place-items: center; }
 .hero__ring { width: 196px; height: 196px; border-radius: 50%; background: radial-gradient(circle, #fff 58%, var(--cream-2) 100%); display: grid; place-items: center; position: relative; box-shadow: var(--shadow-lift); }
 .hero__ring::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; padding: 8px; background: var(--gold-grad); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.hero__ring img { width: 74%; animation: bob 5s ease-in-out infinite; }
+.hero__ring img { width: 74%; height: auto; animation: bob 5s ease-in-out infinite; }
 .hero__slice { position: absolute; width: 64px; opacity: .9; filter: drop-shadow(0 8px 10px rgba(75, 36, 22, .18)); }
 .hero__slice--a { top: 10px; left: 6%; transform: rotate(-24deg); animation: drift 7s ease-in-out infinite; }
 .hero__slice--b { bottom: 4px; right: 6%; width: 60px; transform: rotate(32deg); animation: drift 8s ease-in-out infinite reverse; }
@@ -27,7 +27,7 @@
 .cat:first-child { grid-column: 1 / -1; min-height: 150px; }
 .cat__name { font-weight: 800; font-size: 16px; line-height: 1.2; max-width: 70%; position: relative; z-index: 1; }
 .cat__count { font-size: 12px; font-weight: 600; color: var(--choco-2); margin-top: 4px; position: relative; z-index: 1; }
-.cat img { position: absolute; right: -14px; bottom: -10px; width: 62%; max-width: 190px; transition: transform .4s ease; }
+.cat img { position: absolute; right: -12px; bottom: -14px; width: 50%; max-width: 160px; transition: transform .4s ease; }
 .cat:active { transform: scale(.98); }
 
 .promo-card { background: var(--choco); color: var(--cream); border-radius: 24px; padding: 26px 22px; display: grid; gap: 20px; position: relative; overflow: hidden; }

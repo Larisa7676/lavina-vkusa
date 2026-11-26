@@ -27,7 +27,7 @@
       <div class="container header__row">
         <button class="header__icon header__burger" type="button" aria-label="Открыть меню" data-menu-open>${I.menu}</button>
         <a class="logo" href="index.html" aria-label="${S.brand} – на главную">
-          <img src="img/logo-256.png" alt="" width="44" height="44">
+          <img src="img/emblem-256.png" alt="" width="44" height="44">
           <span class="logo__text"><b>${S.brand}</b><small>${S.tagline}</small></span>
         </a>
         <nav class="header__nav" aria-label="Основное меню">
@@ -41,7 +41,7 @@
       <div class="drawer__backdrop" data-menu-close></div>
       <aside class="drawer__panel" role="dialog" aria-modal="true" aria-label="Меню">
         <div class="drawer__top">
-          <img src="img/logo-256.png" alt="${S.brand}" width="72" height="72">
+          <img src="img/emblem-256.png" alt="${S.brand}" width="72" height="72">
           <button class="header__icon" type="button" aria-label="Закрыть меню" data-menu-close>${I.close}</button>
         </div>
         <nav class="drawer__nav">
@@ -63,7 +63,7 @@
     <footer class="footer">
       <div class="container footer__grid">
         <div class="footer__brand">
-          <img src="img/logo-256.png" alt="${S.brand}" width="96" height="96" loading="lazy">
+          <img src="img/emblem-256.png" alt="${S.brand}" width="96" height="96" loading="lazy">
           <p class="script">${S.slogan}</p>
         </div>
         <div><h3>Покупателям</h3>

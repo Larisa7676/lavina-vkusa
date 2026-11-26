@@ -97,6 +97,16 @@
   window.addEventListener("cart:change", renderCount);
   renderCount();
 
+  let toastTimer;
+  window.toast = (text) => {
+    let el = document.querySelector(".toast");
+    if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+    el.textContent = text;
+    requestAnimationFrame(() => el.classList.add("is-on"));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("is-on"), 1800);
+  };
+
   const io = "IntersectionObserver" in window && new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); } });
   }, { rootMargin: "0px 0px -8% 0px" });

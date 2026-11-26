@@ -97,6 +97,10 @@
   window.addEventListener("cart:change", renderCount);
   renderCount();
 
+  document.querySelectorAll("[data-icon]").forEach((el) => {
+    if (I[el.dataset.icon]) el.insertAdjacentHTML("afterbegin", `<span class="ico">${I[el.dataset.icon]}</span>`);
+  });
+
   let toastTimer;
   window.toast = (text) => {
     let el = document.querySelector(".toast");

@@ -16,15 +16,149 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Montserrat:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/base.css?v=1">
   <link rel="stylesheet" href="css/layout.css?v=1">
+  <link rel="stylesheet" href="css/card.css?v=1">
+  <link rel="stylesheet" href="css/home.css?v=1">
 </head>
 <body data-page="home">
   <main id="main">
-    <section class="section"><div class="container"><h1>Лавина вкуса</h1></div></section>
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__art" aria-hidden="true">
+          <div class="hero__ring"><img src="img/fruit.png" alt="" width="266" height="183"></div>
+          <img class="hero__slice hero__slice--a" src="img/fruit.png" alt="">
+          <img class="hero__slice hero__slice--b" src="img/fruit.png" alt="">
+        </div>
+        <div class="hero__text">
+          <span class="script hero__kicker">Подарок, который удивляет</span>
+          <h1>Фруктовые букеты и&nbsp;сладкие подарки ручной работы</h1>
+          <p class="hero__lead">Собираем из свежих фруктов, ягод, сухофруктов и натуральной пастилы. Доставим по городу в день заказа, отправим СДЭК по всей России.</p>
+          <div class="hero__cta">
+            <a class="btn btn--primary" href="catalog.html">Выбрать подарок</a>
+            <a class="btn btn--ghost" href="#occasions">Подобрать по поводу</a>
+          </div>
+          <ul class="hero__trust">
+            <li data-icon="leaf">Свежие фрукты</li>
+            <li data-icon="hand">Ручная сборка</li>
+            <li data-icon="truck">Доставка в день заказа</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight" aria-labelledby="cats-title">
+      <div class="container">
+        <div class="section__head"><h2 id="cats-title">Что дарим</h2><a class="section__link" href="catalog.html">Весь каталог</a></div>
+        <div class="cats" id="cats"></div>
+      </div>
+    </section>
+
+    <section class="section section--tint" aria-labelledby="hits-title">
+      <div class="container">
+        <div class="section__head"><div><span class="section__kicker">Выбор покупателей</span><h2 id="hits-title">Хиты продаж</h2></div><a class="section__link" href="catalog.html?filter=hit">Все хиты</a></div>
+        <div class="rail" id="hits"></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="sale-title">
+      <div class="container">
+        <div class="promo-card reveal">
+          <div>
+            <span class="script">Только для новых покупателей</span>
+            <h2 id="sale-title">−<span data-discount>10</span>% на первый заказ</h2>
+            <p>Скидку учтём, когда будем подтверждать заказ по телефону или в мессенджере.</p>
+          </div>
+          <a class="btn btn--gold" href="catalog.html?filter=sale">Смотреть акции</a>
+        </div>
+        <div class="section__head section__head--gap"><h3>Сейчас со скидкой</h3><a class="section__link" href="catalog.html?filter=sale">Все акции</a></div>
+        <div class="rail" id="sale"></div>
+      </div>
+    </section>
+
+    <section class="section section--tint" aria-labelledby="new-title">
+      <div class="container">
+        <div class="section__head"><div><span class="section__kicker">Только что из мастерской</span><h2 id="new-title">Новинки</h2></div><a class="section__link" href="catalog.html?filter=new">Все новинки</a></div>
+        <div class="rail" id="new"></div>
+      </div>
+    </section>
+
+    <section class="section" id="occasions" aria-labelledby="occ-title">
+      <div class="container">
+        <div class="section__head"><div><span class="section__kicker">Не знаете, что выбрать?</span><h2 id="occ-title">Подарок по поводу</h2></div></div>
+        <div class="occasions" id="occ"></div>
+      </div>
+    </section>
+    <section class="section section--choco" aria-labelledby="why-title">
+      <div class="container">
+        <div class="section__head"><div><span class="section__kicker">Почему нас выбирают</span><h2 id="why-title">Вкусно, красиво и&nbsp;честно</h2></div></div>
+        <ul class="why">
+          <li class="reveal" data-icon="leaf"><h3>Только свежее</h3><p>Фрукты и ягоды покупаем в день сборки, сухофрукты и пастилу – у проверенных производителей.</p></li>
+          <li class="reveal" data-icon="heart"><h3>Без лишнего сахара</h3><p>Натуральная пастила и сухофрукты без глазури и красителей. Подходит детям.</p></li>
+          <li class="reveal" data-icon="hand"><h3>Ручная работа</h3><p>Каждый букет собираем вручную под ваш повод, бюджет и пожелания.</p></li>
+          <li class="reveal" data-icon="clock"><h3>Точно ко времени</h3><p>Доставим к нужному часу и заранее пришлём фото готового подарка.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="steps-title">
+      <div class="container">
+        <div class="section__head"><div><span class="section__kicker">Это просто</span><h2 id="steps-title">Как заказать</h2></div></div>
+        <ol class="steps">
+          <li class="reveal"><h3>Выберите подарок</h3><p>В каталоге или по поводу. Сомневаетесь – напишите, подскажем.</p></li>
+          <li class="reveal"><h3>Оформите заказ</h3><p>Добавьте в корзину, укажите дату, время и адрес доставки.</p></li>
+          <li class="reveal"><h3>Подтвердим и соберём</h3><p>Перезвоним или напишем, уточним детали и пришлём фото букета.</p></li>
+          <li class="reveal"><h3>Доставим с улыбкой</h3><p>Курьер по городу, самовывоз или СДЭК в любой город России.</p></li>
+        </ol>
+        <a class="btn btn--primary btn--center" href="catalog.html">Перейти в каталог</a>
+      </div>
+    </section>
+
+    <section class="section section--tint" aria-labelledby="about-title">
+      <div class="container about-teaser">
+        <div class="about-teaser__img reveal"><img src="img/logo.png" alt="Логотип мастерской «Лавина вкуса»" loading="lazy" width="640" height="640"></div>
+        <div class="about-teaser__text reveal">
+          <span class="section__kicker">О мастерской</span>
+          <h2 id="about-title">Подарки, которые хочется съесть</h2>
+          <p>«Лавина вкуса» – семейная мастерская вкусных букетов. Мы собираем подарки из того, что любим сами: сочных фруктов, ягод, орехов, сухофруктов и пастилы без лишнего сахара.</p>
+          <p>Каждый заказ – это маленькая история: день рождения, признание, «спасибо» коллегам или просто хорошее настроение.</p>
+          <a class="btn btn--ghost" href="about.html">Узнать больше</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="reviews-title">
+      <div class="container">
+        <div class="section__head"><div><span class="section__kicker">Нам пишут</span><h2 id="reviews-title">Отзывы</h2></div></div>
+        <div class="reviews" id="reviews"></div>
+      </div>
+    </section>
+
+    <section class="section section--tint" aria-labelledby="delivery-title">
+      <div class="container">
+        <div class="section__head"><div><span class="section__kicker">Доставка</span><h2 id="delivery-title">Привезём или отправим</h2></div><a class="section__link" href="delivery.html">Подробнее</a></div>
+        <div class="ship" id="ship"></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="faq-title">
+      <div class="container container--narrow">
+        <div class="section__head"><h2 id="faq-title">Частые вопросы</h2></div>
+        <div class="faq">
+          <details><summary>За сколько нужно заказать букет?</summary><p>Лучше за 1–2 дня, особенно к праздникам. Но часто успеваем собрать и в день заказа – просто напишите или позвоните.</p></details>
+          <details><summary>Можно собрать букет под мой бюджет?</summary><p>Да. Расскажите, для кого подарок и на какую сумму рассчитываете, – предложим варианты и пришлём фото.</p></details>
+          <details><summary>Сколько хранится фруктовый букет?</summary><p>Свежие фрукты лучше съесть в течение суток, держите букет в прохладном месте. Букеты из сухофруктов и наборы пастилы хранятся несколько недель.</p></details>
+          <details><summary>Отправляете ли вы в другие города?</summary><p>Да, наборы, пастилу и букеты из сухофруктов отправляем СДЭК по всей России. Букеты из свежих фруктов доставляем только по городу.</p></details>
+          <details><summary>Как оплатить заказ?</summary><p>После подтверждения заказа – переводом или наличными курьеру. Подробности на странице «Доставка и оплата».</p></details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script src="js/config.js?v=1"></script>
   <script src="js/icons.js?v=1"></script>
+  <script src="js/products.js?v=1"></script>
   <script src="js/cart.js?v=1"></script>
   <script src="js/layout.js?v=1"></script>
+  <script src="js/card.js?v=1"></script>
+  <script src="js/home.js?v=1"></script>
 </body>
 </html>

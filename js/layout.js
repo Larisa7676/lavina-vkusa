@@ -1,7 +1,8 @@
 // Общие части всех страниц: бегущая строка, шапка, меню, нижняя панель, подвал.
 (() => {
   const S = window.SITE, I = window.ICONS;
-  const page = document.body.dataset.page || "";
+  let page = document.body.dataset.page || "";
+  if (page === "catalog" && new URLSearchParams(location.search).get("filter") === "sale") page = "sale";
   const NAV = [
     { href: "catalog.html", label: "Каталог", id: "catalog" },
     { href: "catalog.html?cat=bouquets", label: "Букеты", id: "bouquets" },

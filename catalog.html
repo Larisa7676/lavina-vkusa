@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Каталог – фруктовые букеты, пастила и наборы | Лавина вкуса</title>
+  <meta name="description" content="Каталог мастерской «Лавина вкуса»: фруктовые букеты, букеты из сухофруктов, подарочные наборы, натуральная пастила, сухофрукты и орехи.">
+  <meta name="theme-color" content="#FFF8EC">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Montserrat:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/base.css?v=1">
+  <link rel="stylesheet" href="css/layout.css?v=1">
+  <link rel="stylesheet" href="css/card.css?v=1">
+  <link rel="stylesheet" href="css/pages.css?v=1">
+</head>
+<body data-page="catalog">
+  <main id="main" class="page">
+    <div class="container">
+      <nav class="crumbs" aria-label="Навигация"><a href="index.html">Главная</a><span>/</span><span id="crumb">Каталог</span></nav>
+      <div class="page__head">
+        <h1 id="title">Каталог</h1>
+        <p class="muted" id="count"></p>
+      </div>
+
+      <div class="filters">
+        <div class="chips" id="cats" role="tablist" aria-label="Категории"></div>
+        <div class="filters__row">
+          <label class="select"><span class="sr-only">Повод</span>
+            <select id="occasion"><option value="">Любой повод</option></select>
+          </label>
+          <label class="select"><span class="sr-only">Сортировка</span>
+            <select id="sort">
+              <option value="popular">Популярные</option>
+              <option value="cheap">Подешевле</option>
+              <option value="expensive">Подороже</option>
+            </select>
+          </label>
+        </div>
+        <div class="chips chips--small" id="flags" aria-label="Быстрые фильтры"></div>
+      </div>
+
+      <div class="products" id="list"></div>
+      <div class="empty" id="empty" hidden>
+        <img src="img/fruit.png" alt="" width="120">
+        <h2>Ничего не нашлось</h2>
+        <p class="muted">Попробуйте другой повод или категорию. А ещё мы можем собрать подарок специально под вас.</p>
+        <button class="btn btn--ghost" type="button" id="reset">Сбросить фильтры</button>
+      </div>
+
+      <div class="custom-cta reveal">
+        <div>
+          <span class="script">Не нашли подходящий?</span>
+          <h2>Соберём подарок под ваш повод и бюджет</h2>
+        </div>
+        <a class="btn btn--primary" id="custom-link" target="_blank" rel="noopener">Написать мастеру</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js?v=1"></script>
+  <script src="js/icons.js?v=1"></script>
+  <script src="js/products.js?v=1"></script>
+  <script src="js/cart.js?v=1"></script>
+  <script src="js/layout.js?v=1"></script>
+  <script src="js/card.js?v=1"></script>
+  <script src="js/catalog.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Корзина и оформление заказа | Лавина вкуса</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FFF8EC">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Montserrat:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/base.css?v=1">
+  <link rel="stylesheet" href="css/layout.css?v=1">
+  <link rel="stylesheet" href="css/card.css?v=1">
+  <link rel="stylesheet" href="css/pages.css?v=1">
+  <link rel="stylesheet" href="css/checkout.css?v=1">
+</head>
+<body data-page="cart">
+  <main id="main" class="page">
+    <div class="container">
+      <div class="page__head"><h1>Корзина</h1><p class="muted" id="count"></p></div>
+
+      <div class="empty" id="empty" hidden>
+        <img src="img/fruit.png" alt="" width="120">
+        <h2>В корзине пока пусто</h2>
+        <p class="muted">Загляните в каталог: там букеты, наборы и пастила на любой повод.</p>
+        <a class="btn btn--primary" href="catalog.html">Перейти в каталог</a>
+      </div>
+
+      <div class="checkout" id="checkout" hidden>
+        <div class="checkout__main">
+          <ul class="lines" id="lines"></ul>
+
+          <form class="form" id="form" novalidate>
+            <h2 class="form__h">Как получить</h2>
+            <div class="ways" id="ways" role="radiogroup" aria-label="Способ получения"></div>
+            <p class="note" id="fresh-note" hidden>Свежие фруктовые букеты доставляем только по городу: в дороге они испортятся. Наборы и пастилу можно отправить СДЭК.</p>
+
+            <h2 class="form__h">Ваши данные</h2>
+            <div class="field"><label for="name">Ваше имя *</label><input id="name" name="name" autocomplete="name" required placeholder="Анна"></div>
+            <div class="field"><label for="phone">Телефон *</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+7 900 000-00-00"></div>
+
+            <div class="field" data-way="courier cdek"><label for="recipient">Получатель, если это другой человек</label><input id="recipient" name="recipient" placeholder="Имя и телефон получателя"></div>
+            <div class="field" data-way="cdek"><label for="city">Город *</label><input id="city" name="city" autocomplete="address-level2" placeholder="Москва"></div>
+            <div class="field" data-way="courier cdek"><label for="address" id="address-label">Адрес доставки *</label><input id="address" name="address" autocomplete="street-address" placeholder="Улица, дом, квартира"></div>
+
+            <div class="field-row" data-way="courier pickup">
+              <div class="field"><label for="date">Дата *</label><input id="date" name="date" type="date"></div>
+              <div class="field"><label for="time">Время</label>
+                <div class="select"><select id="time" name="time">
+                  <option value="">Любое</option><option>9:00–11:00</option><option>11:00–13:00</option><option>13:00–15:00</option>
+                  <option>15:00–17:00</option><option>17:00–19:00</option><option>19:00–21:00</option>
+                </select></div>
+              </div>
+            </div>
+
+            <div class="field"><label for="card">Текст для открытки</label><textarea id="card" name="card" rows="2" maxlength="300" placeholder="С днём рождения, мамочка!"></textarea></div>
+            <div class="field"><label for="comment">Комментарий к заказу</label><textarea id="comment" name="comment" rows="2" maxlength="500" placeholder="Например: без клубники, позвонить за час"></textarea></div>
+          </form>
+        </div>
+
+        <aside class="summary" aria-label="Итог заказа">
+          <h2 class="form__h">Ваш заказ</h2>
+          <dl class="summary__rows" id="summary"></dl>
+          <p class="summary__promo">Первый заказ? Скидку <b data-discount>10</b>% учтём при подтверждении.</p>
+          <button class="btn btn--primary btn--block" type="submit" form="form" id="submit">Отправить заказ</button>
+          <p class="summary__legal muted">Нажимая кнопку, вы соглашаетесь на обработку персональных данных для выполнения заказа. Оплата после подтверждения: мы свяжемся с вами.</p>
+        </aside>
+      </div>
+
+      <div class="done" id="done" hidden>
+        <div class="done__icon" aria-hidden="true"></div>
+        <h2>Заказ почти отправлен</h2>
+        <p>Мы открыли WhatsApp с текстом заказа: нажмите там «Отправить». Мы ответим, подтвердим детали и сумму.</p>
+        <p class="muted">Номер заказа: <b id="order-id"></b></p>
+        <div class="done__actions">
+          <a class="btn btn--primary" id="resend" target="_blank" rel="noopener">Открыть WhatsApp ещё раз</a>
+          <button class="btn btn--ghost" type="button" id="copy">Скопировать текст заказа</button>
+          <a class="btn btn--ghost" id="call">Позвонить</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js?v=1"></script>
+  <script src="js/icons.js?v=1"></script>
+  <script src="js/products.js?v=1"></script>
+  <script src="js/cart.js?v=1"></script>
+  <script src="js/layout.js?v=1"></script>
+  <script src="js/card.js?v=1"></script>
+  <script src="js/checkout.js?v=1"></script>
+</body>
+</html>

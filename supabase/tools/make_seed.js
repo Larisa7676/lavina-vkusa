@@ -1,9 +1,9 @@
-// Builds supabase/migrations/..._seed.sql from the current js/config.js and js/products.js (example data).
+// Builds supabase/migrations/..._seed.sql from js/config.js, js/products.js and tools/example-products.js.
 const fs = require("fs");
 const vm = require("vm");
 const ctx = { window: {} };
 vm.createContext(ctx);
-for (const f of ["js/config.js", "js/products.js"]) vm.runInContext(fs.readFileSync(f, "utf8"), ctx);
+for (const f of ["js/config.js", "js/products.js", "supabase/tools/example-products.js"]) vm.runInContext(fs.readFileSync(f, "utf8"), ctx);
 const { SITE, CATEGORIES, OCCASIONS, PRODUCTS } = ctx.window;
 
 const q = (v) => (v === null || v === undefined ? "null" : `'${String(v).replace(/'/g, "''")}'`);

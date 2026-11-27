@@ -1,4 +1,4 @@
-(() => {
+window.whenData(() => {
   const S = window.SITE, I = window.ICONS, D = S.delivery, fmt = window.formatPrice, esc = window.Card.esc;
   const $ = (id) => document.getElementById(id);
   const form = $("form");
@@ -151,4 +151,4 @@
   });
 
   renderAll();
-})();
+});

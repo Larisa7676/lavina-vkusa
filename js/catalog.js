@@ -1,4 +1,4 @@
-(() => {
+window.whenData(() => {
   const S = window.SITE, esc = window.Card.esc;
   const FLAGS = [["hit", "Хиты"], ["new", "Новинки"], ["sale", "Акции"]];
   const params = new URLSearchParams(location.search);
@@ -82,4 +82,4 @@
   render();
   const active = document.querySelector("#cats .is-active");
   if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
-})();
+});

@@ -1,0 +1,48 @@
+// Admin entry: decides between login, "set a password" and the panel itself.
+(() => {
+  const { sb, app, esc, loginScreen, passwordScreen } = window.Adm;
+  const tabs = document.querySelector("[data-tabs]");
+  const out = document.querySelector("[data-logout]");
+  let started = false;
+
+  document.querySelectorAll("[data-icon]").forEach((el) => { el.innerHTML = window.ICONS[el.dataset.icon] || ""; });
+
+  function tab(name) {
+    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
+    (name === "settings" ? window.AdmSettings : window.AdmList).show();
+  }
+  tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) tab(b.dataset.tab); });
+  out.addEventListener("click", () => sb.auth.signOut());
+
+  async function start(session) {
+    if (started) return;
+    started = true;
+    out.hidden = false;
+    const { data } = await sb.from("admins").select("user_id").eq("user_id", session.user.id);
+    if (!data || !data.length) {
+      app.innerHTML = `<div class="adm-login"><h1>Нет доступа</h1>
+        <p>Почта ${esc(session.user.email)} не добавлена в админы. Напишите Валерию.</p></div>`;
+      return;
+    }
+    tabs.hidden = false;
+    tab("products");
+  }
+
+  function stop(msg) {
+    started = false;
+    tabs.hidden = true;
+    out.hidden = true;
+    loginScreen(msg);
+  }
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY" || (session && window.Adm.needsPassword)) {
+      window.Adm.needsPassword = false;
+      passwordScreen(() => start(session));
+      return;
+    }
+    if (event === "SIGNED_OUT") stop();
+    else if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) setTimeout(() => start(session), 0);
+    else if (event === "INITIAL_SESSION" && !session) stop();
+  });
+})();

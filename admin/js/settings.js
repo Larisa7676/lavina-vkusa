@@ -1,0 +1,70 @@
+// Settings tab: contacts, hours, promo ticker, delivery prices, first-order discount.
+window.AdmSettings = (() => {
+  const { sb, app, esc, toast } = window.Adm;
+  let data = {};
+
+  const inp = (name, label, val, extra = "") =>
+    `<label class="f"><span>${label}</span><input name="${name}" value="${esc(val ?? "")}" ${extra}></label>`;
+
+  async function show() {
+    app.innerHTML = `<p class="adm-loading">Загружаю настройки…</p>`;
+    const { data: rows, error } = await sb.from("settings").select("data").eq("id", 1);
+    if (error) { toast("Не удалось загрузить настройки", true); return; }
+    data = (rows[0] && rows[0].data) || {};
+    const d = data.delivery || {}, c = d.courier || {};
+    app.innerHTML = `
+      <form class="ed" data-set novalidate>
+        <h1>Настройки сайта</h1>
+        <section class="f-group"><h2>Контакты</h2>
+          ${inp("phone", "Телефон", data.phone, 'type="tel" placeholder="+7 988 338-99-76"')}
+          <label class="sw">WhatsApp на этом же номере<input type="checkbox" name="wa_same" ${!data.whatsapp || data.whatsapp === digits(data.phone) ? "checked" : ""}></label>
+          ${inp("whatsapp", "Номер WhatsApp (если другой)", data.whatsapp, 'type="tel" placeholder="79883389976"')}
+          ${inp("telegram", "Telegram", data.telegram, 'placeholder="@username или ссылка"')}
+          ${inp("vk", "ВКонтакте", data.vk, 'placeholder="ссылка на группу"')}
+          ${inp("city", "Город", data.city)}
+          ${inp("address", "Адрес самовывоза", data.address)}
+          ${inp("hours", "Часы работы", data.hours, 'placeholder="Ежедневно с 9:00 до 21:00"')}
+        </section>
+        <section class="f-group"><h2>Бегущая строка вверху сайта</h2>
+          <label class="f"><textarea name="promoBar" placeholder="Каждая фраза с новой строки">${esc((data.promoBar || []).join("\n"))}</textarea></label>
+        </section>
+        <section class="f-group"><h2>Доставка и скидка</h2>
+          <div class="f-row">
+            ${inp("courier_price", "Курьер, ₽", c.price, 'type="number" inputmode="numeric" min="0"')}
+            ${inp("courier_free", "Бесплатно от, ₽", c.freeFrom, 'type="number" inputmode="numeric" min="0"')}
+          </div>
+          ${inp("discount", "Скидка на первый заказ, %", data.firstOrderDiscount, 'type="number" inputmode="numeric" min="0" max="50"')}
+        </section>
+        <div class="adm-bar"><button type="submit" class="btn btn--primary">Сохранить</button></div>
+      </form>`;
+    const form = app.querySelector("[data-set]");
+    const waField = form.whatsapp.closest(".f");
+    const syncWa = () => { waField.hidden = form.wa_same.checked; };
+    form.wa_same.addEventListener("change", syncWa); syncWa();
+    form.addEventListener("submit", (e) => { e.preventDefault(); save(form); });
+  }
+
+  const digits = (s) => String(s || "").replace(/\D/g, "").replace(/^8(?=\d{10}$)/, "7");
+  const num = (v) => (v === "" || v == null ? null : Math.max(0, Math.round(+v)));
+
+  async function save(form) {
+    const f = Object.fromEntries(new FormData(form));
+    const phoneDigits = digits(f.phone);
+    const next = {
+      ...data,
+      phone: f.phone.trim(),
+      phoneRaw: phoneDigits ? "+" + phoneDigits : "",
+      whatsapp: form.wa_same.checked ? phoneDigits : digits(f.whatsapp),
+      telegram: f.telegram.trim(), vk: f.vk.trim(), city: f.city.trim(), address: f.address.trim(), hours: f.hours.trim(),
+      promoBar: f.promoBar.split("\n").map((s) => s.trim()).filter(Boolean),
+      firstOrderDiscount: num(f.discount) ?? 0,
+      delivery: { ...(data.delivery || {}), courier: { ...((data.delivery || {}).courier || {}), price: num(f.courier_price) ?? 0, freeFrom: num(f.courier_free) } },
+    };
+    const { error } = await sb.from("settings").update({ data: next }).eq("id", 1);
+    if (error) { toast("Не сохранилось: " + error.message, true); return; }
+    data = next;
+    toast("Сохранено. На сайте обновится в течение пары минут");
+  }
+
+  return { show };
+})();

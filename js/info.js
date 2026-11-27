@@ -1,5 +1,5 @@
 // Заполняет текстовые страницы данными из config.js, чтобы цены и контакты жили в одном месте.
-(() => {
+window.whenData(() => {
   const S = window.SITE, I = window.ICONS, D = S.delivery, fmt = window.formatPrice;
 
   const ship = document.getElementById("ship-cards");
@@ -32,4 +32,4 @@
     a.href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(a.dataset.wa)}`;
   });
   window.observeReveal && window.observeReveal();
-})();
+});

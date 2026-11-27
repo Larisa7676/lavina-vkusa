@@ -1,4 +1,4 @@
-(() => {
+window.whenData(() => {
   const S = window.SITE, I = window.ICONS, esc = window.Card.esc, fmt = window.formatPrice;
   const root = document.getElementById("product");
   const p = window.findProduct(new URLSearchParams(location.search).get("id"));
@@ -89,4 +89,4 @@
     offers: { "@type": "Offer", price: p.price, priceCurrency: "RUB", availability: "https://schema.org/InStock", url: location.href },
   });
   document.head.append(ld);
-})();
+});

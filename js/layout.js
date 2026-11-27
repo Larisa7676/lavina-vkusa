@@ -1,5 +1,5 @@
 // Общие части всех страниц: бегущая строка, шапка, меню, нижняя панель, подвал.
-(() => {
+window.whenData(() => {
   const S = window.SITE, I = window.ICONS;
   let page = document.body.dataset.page || "";
   if (page === "catalog" && new URLSearchParams(location.search).get("filter") === "sale") page = "sale";
@@ -117,4 +117,4 @@
   }, { rootMargin: "0px 0px -8% 0px" });
   window.observeReveal = (root = document) => root.querySelectorAll(".reveal:not(.is-visible)").forEach((el) => io ? io.observe(el) : el.classList.add("is-visible"));
   window.observeReveal();
-})();
+});

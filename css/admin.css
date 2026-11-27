@@ -133,3 +133,6 @@
 .or-tg .link { background: none; border: 0; color: var(--sale); font: 600 13px var(--font); cursor: pointer; }
 .or-tg .btn { margin-bottom: 14px; }
 .or-tg .muted { font-size: 14px; margin: 0 0 12px; }
+.acc { margin-top: 18px; }
+.acc .muted { font-size: 14px; margin: 0 0 12px; }
+.acc .btn { margin-bottom: 14px; }

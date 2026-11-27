@@ -38,13 +38,17 @@
     loginScreen(msg);
   }
 
+  // Invite / reset links fire several auth events in a row (SIGNED_IN, then INITIAL_SESSION...).
+  // While the "set a password" screen is open, ignore them all, or the panel would replace it.
+  let pwMode = false;
   sb.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") { pwMode = false; stop(); return; }
     if (event === "PASSWORD_RECOVERY" || (session && window.Adm.needsPassword)) {
       window.Adm.needsPassword = false;
-      passwordScreen(() => start(session));
+      if (!pwMode) { pwMode = true; passwordScreen(() => { pwMode = false; start(session); }); }
       return;
     }
-    if (event === "SIGNED_OUT") stop();
+    if (pwMode) return;
     else if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) setTimeout(() => start(session), 0);
     else if (event === "INITIAL_SESSION" && !session) stop();
   });

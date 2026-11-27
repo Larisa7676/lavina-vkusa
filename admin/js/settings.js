@@ -36,7 +36,13 @@ window.AdmSettings = (() => {
           ${inp("discount", "Скидка на первый заказ, %", data.firstOrderDiscount, 'type="number" inputmode="numeric" min="0" max="50"')}
         </section>
         <div class="adm-bar"><button type="submit" class="btn btn--primary">Сохранить</button></div>
-      </form>`;
+      </form>
+      <section class="f-group acc"><h2>Мой вход в админку</h2>
+        <p class="muted">Почта: <b data-me></b></p>
+        <button type="button" class="btn btn--ghost btn--sm" data-pass>Сменить пароль</button>
+      </section>`;
+    sb.auth.getUser().then(({ data: u }) => { const el = app.querySelector("[data-me]"); if (el && u.user) el.textContent = u.user.email; });
+    app.querySelector("[data-pass]").addEventListener("click", () => window.Adm.passwordScreen(show));
     const form = app.querySelector("[data-set]");
     const waField = form.whatsapp.closest(".f");
     const syncWa = () => { waField.hidden = form.wa_same.checked; };

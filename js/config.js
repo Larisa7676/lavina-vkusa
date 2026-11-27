@@ -26,6 +26,6 @@ window.SITE = {
   firstOrderDiscount: 10,
   orderChannel: "whatsapp",
   // База Supabase (публичный ключ: он только читает то, что видно на сайте, менять данные может лишь админ)
-  supabaseUrl: "",
-  supabaseKey: "",
+  supabaseUrl: "https://raaketkzqprillozoxeb.supabase.co",
+  supabaseKey: "sb_publishable_0xz59SWWXz9uR6RU-RdreA_1kZl5Pij",
 };

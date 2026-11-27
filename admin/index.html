@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Montserrat:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="../css/base.css?v=2">
-  <link rel="stylesheet" href="../css/admin.css?v=2">
+  <link rel="stylesheet" href="../css/admin.css?v=3">
 </head>
 <body class="adm">
   <header class="adm-top">
@@ -27,20 +27,22 @@
   </main>
 
   <nav class="adm-tabs" data-tabs hidden>
-    <button type="button" data-tab="products" class="is-active"><span data-icon="grid"></span>Товары</button>
+    <button type="button" data-tab="orders" class="is-active"><span data-icon="bag"></span>Заказы<i class="adm-badge" data-badge hidden></i></button>
+    <button type="button" data-tab="products"><span data-icon="grid"></span>Товары</button>
     <button type="button" data-tab="settings"><span data-icon="menu"></span>Настройки</button>
   </nav>
 
   <div class="toast" data-toast hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="../js/config.js?v=3"></script>
+  <script src="../js/config.js?v=4"></script>
   <script src="../js/icons.js?v=1"></script>
   <script src="../js/products.js?v=2"></script>
   <script src="js/core.js?v=1"></script>
   <script src="js/list.js?v=1"></script>
   <script src="js/editor.js?v=1"></script>
   <script src="js/settings.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <script src="js/orders.js?v=1"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -9,10 +9,13 @@
 
   function tab(name) {
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
-    (name === "settings" ? window.AdmSettings : window.AdmList).show();
+    ({ orders: window.AdmOrders, products: window.AdmList, settings: window.AdmSettings })[name].show();
   }
   tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) tab(b.dataset.tab); });
   out.addEventListener("click", () => sb.auth.signOut());
+
+  const badgeEl = document.querySelector("[data-badge]");
+  window.AdmApp = { badge: (n) => { badgeEl.hidden = !n; badgeEl.textContent = n; } };
 
   async function start(session) {
     if (started) return;
@@ -25,7 +28,7 @@
       return;
     }
     tabs.hidden = false;
-    tab("products");
+    tab("orders");
   }
 
   function stop(msg) {

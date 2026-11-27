@@ -24,7 +24,8 @@ window.SITE = {
     cdek: { title: "СДЭК по России", price: null, time: "2–7 дней, стоимость по тарифу СДЭК" },
   },
   firstOrderDiscount: 10,
-  orderChannel: "whatsapp",
+  orderChannel: "telegram",
+  bot: "lavinavkusabot",
   // База Supabase (публичный ключ: он только читает то, что видно на сайте, менять данные может лишь админ)
   supabaseUrl: "https://raaketkzqprillozoxeb.supabase.co",
   supabaseKey: "sb_publishable_0xz59SWWXz9uR6RU-RdreA_1kZl5Pij",

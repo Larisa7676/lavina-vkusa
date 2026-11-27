@@ -99,56 +99,60 @@ window.whenData(() => {
     return !first;
   }
 
-  function orderText(id) {
-    const v = (k) => $(k).value.trim();
-    const lines = window.Cart.lines().map(({ product: p, qty }) => `• ${p.name} × ${qty} = ${fmt(p.price * qty)}`);
-    const sub = window.Cart.subtotal(), s = shipping();
-    const rows = [
-      `Здравствуйте! Новый заказ с сайта ${id}`, "", ...lines, "",
-      `Товары: ${fmt(sub)}`, `Доставка (${D[way].title}): ${shipText()}`, `Итого: ${fmt(sub + (s || 0))}${s === null ? " + СДЭК" : ""}`, "",
-      `Имя: ${v("name")}`, `Телефон: ${v("phone")}`,
-    ];
-    const opt = [["recipient", "Получатель"], ["city", "Город"], ["address", "Адрес"], ["date", "Дата"], ["time", "Время"], ["card", "Открытка"], ["comment", "Комментарий"]];
-    opt.forEach(([k, label]) => {
-      if ($(k).closest("[hidden]")) return;
-      let val = v(k);
-      if (k === "date" && val) val = val.split("-").reverse().join(".");
-      if (val) rows.push(`${label}: ${val}`);
-    });
-    return rows.join("\n");
-  }
-
   function showDone(order) {
     $("checkout").hidden = true;
     $("done").hidden = false;
     $("count").textContent = "";
     document.querySelector(".page__head h1").textContent = "Спасибо!";
-    $("order-id").textContent = order.id;
-    $("resend").href = order.url;
+    $("order-id").textContent = order.code;
+    $("resend").href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(`Здравствуйте! Пишу по заказу ${order.code}`)}`;
     $("call").href = `tel:${S.phoneRaw}`;
-    $("call").insertAdjacentHTML("afterbegin", I.phone);
-    $("copy").onclick = async () => {
-      try { await navigator.clipboard.writeText(order.text); window.toast("Текст заказа скопирован"); }
-      catch { window.prompt("Скопируйте текст заказа:", order.text); }
-    };
+    if (!$("call").querySelector("svg")) $("call").insertAdjacentHTML("afterbegin", I.phone);
     window.scrollTo({ top: 0, behavior: "smooth" });
+    document.dispatchEvent(new CustomEvent("order:done", { detail: order }));
   }
 
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!validate()) return;
-    const d = new Date();
-    const id = `LV-${String(d.getDate()).padStart(2, "0")}${String(d.getMonth() + 1).padStart(2, "0")}-${Math.floor(100 + Math.random() * 900)}`;
-    const text = orderText(id);
-    const url = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`;
-    const order = { id, text, url };
-    try { localStorage.setItem("lv_last_order", JSON.stringify(order)); } catch {}
-    showDone(order);
-    window.Cart.clear();
-    const w = window.open(url, "_blank");
-    if (w) w.opener = null;
-    else location.href = url;
-  });
+  function payload() {
+    const customer = {};
+    ["name", "phone", "recipient", "city", "address", "date", "time", "card", "comment"].forEach((k) => {
+      if (!$(k).closest("[hidden]")) customer[k] = $(k).value.trim();
+    });
+    return {
+      items: window.Cart.lines().map(({ product: p, qty }) => ({ id: p.id, qty })),
+      delivery: way, customer,
+      initData: (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "",
+    };
+  }
+
+  let sending = false;
+  async function send() {
+    if (sending || !validate()) return;
+    sending = true;
+    const btn = $("submit"), err = $("send-err");
+    err.hidden = true;
+    btn.disabled = true; btn.textContent = "Отправляю…";
+    document.dispatchEvent(new CustomEvent("order:sending", { detail: true }));
+    try {
+      const r = await fetch(`${S.supabaseUrl}/functions/v1/order`, {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: S.supabaseKey }, body: JSON.stringify(payload()),
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!res.ok) throw new Error(res.error || "Не удалось отправить заказ. Попробуйте ещё раз или позвоните нам.");
+      try { localStorage.setItem("lv_last_order", JSON.stringify({ code: res.code, at: Date.now() })); } catch {}
+      window.Cart.clear();
+      showDone(res);
+    } catch (e) {
+      err.textContent = e.message.includes("fetch") ? "Нет связи с интернетом. Проверьте подключение и попробуйте ещё раз." : e.message;
+      err.hidden = false;
+    } finally {
+      sending = false;
+      btn.disabled = false; btn.textContent = "Отправить заказ";
+      document.dispatchEvent(new CustomEvent("order:sending", { detail: false }));
+    }
+  }
+  window.sendOrder = send;
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
 
   renderAll();
 });

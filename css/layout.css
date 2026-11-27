@@ -60,3 +60,8 @@ body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
   .footer__grid { grid-template-columns: 1.3fr 1fr 1fr; }
   .footer__brand { grid-column: auto; }
 }
+
+/* Telegram mini app mode (js/tg.js) */
+.is-tg .footer { display: none; }
+.is-tg #submit { display: none; }
+.tg-phone { justify-self: start; margin-top: 2px; }

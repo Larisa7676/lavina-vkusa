@@ -45,17 +45,23 @@ export async function sha256hex(s: string) {
 // Secret Telegram sends with every webhook call, derived from the bot token (nothing extra to store)
 export const webhookSecret = async () => (await sha256hex(TOKEN + ":lavina-webhook")).slice(0, 48);
 
-// Checks Telegram.WebApp.initData signature; returns the Telegram user or null
+// Checks Telegram.WebApp.initData signature; returns the Telegram user or null.
+// Keys are sorted by plain code points (not locale rules). Newer clients add a "signature" field (Ed25519,
+// for third parties); depending on the client it is or isn't part of the HMAC string, so both variants are tried.
 export async function checkInitData(initData: string, maxAgeSec = 86400) {
   if (!initData || !TOKEN) return null;
   const p = new URLSearchParams(initData);
   const hash = p.get("hash");
-  if (!hash) return null;
-  p.delete("hash");
-  const check = [...p.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join("\n");
+  if (!hash) { console.warn("initData: no hash"); return null; }
+  const pairs = [...p.entries()].filter(([k]) => k !== "hash").sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const secret = await hmac(enc.encode("WebAppData"), TOKEN);
-  if (hex(await hmac(secret, check)) !== hash) return null;
-  if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > maxAgeSec) return null;
+  const variants = [pairs, pairs.filter(([k]) => k !== "signature")];
+  let ok = false;
+  for (const v of variants) {
+    if (hex(await hmac(secret, v.map(([k, val]) => `${k}=${val}`).join("\n"))) === hash) { ok = true; break; }
+  }
+  if (!ok) { console.warn("initData: bad hash, keys:", pairs.map(([k]) => k).join(",")); return null; }
+  if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > maxAgeSec) { console.warn("initData: too old"); return null; }
   try {
     const u = JSON.parse(p.get("user") || "null");
     return u && { id: u.id, username: u.username ?? null, first_name: u.first_name ?? "", last_name: u.last_name ?? "" };

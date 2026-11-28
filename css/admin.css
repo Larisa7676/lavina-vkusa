@@ -139,3 +139,5 @@
 .or-tg--warn { background: #FFF1DD; border: 1px solid #F2B46B; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
 .or-tg--warn h2 { color: #A3520A; }
 .or-tg--warn p { margin: 6px 0 12px; font-size: 14px; line-height: 1.5; }
+.or__first { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #E6F4D7; color: #4F8417; }
+.or__firstrow dd { color: #4F8417; font-weight: 700; }

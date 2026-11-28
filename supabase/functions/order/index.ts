@@ -1,7 +1,7 @@
 // Accepts an order from the site or the Telegram mini app: validates it, recalculates prices from the
 // database (never trusts the browser), saves it and notifies admins in Telegram.
 import { ADMIN_URL, checkInitData, checkLogin, cors, db, h, tg } from "../_shared/tg.ts";
-import { balance, ensureCustomer, findReferrer, loyalty } from "../_shared/points.ts";
+import { balance, ensureCustomer, findReferrer, isFirstOrder, loyalty } from "../_shared/points.ts";
 
 const WAYS: Record<string, { title: string; need: string[] }> = {
   courier: { title: "Курьер по городу", need: ["name", "phone", "address", "date"] },
@@ -82,6 +82,7 @@ function message(o: any, code: string, tgUser: any) {
     const v = k === "date" ? c[k].split("-").reverse().join(".") : c[k];
     rows.push(`${label}: ${h(v)}`);
   }
+  if (o.first) rows.push("", o.disc ? `🎉 <b>Первый заказ – скидка ${o.disc}%</b> (≈ ${rub(Math.round((o.subtotal - (o.used || 0)) * o.disc / 100))}), учесть при подтверждении` : "🎉 <b>Первый заказ</b>");
   if (o.refName) rows.push("", `🤝 Пришёл по приглашению: ${h(o.refName)}`);
   rows.push("", `Все заказы: ${ADMIN_URL}`);
   return rows.join("\n");
@@ -120,6 +121,10 @@ Deno.serve(async (req) => {
     // loyalty: who invited this buyer (first order only) and how many points they pay with
     const l = await loyalty();
     if (tgUser) await ensureCustomer(tgUser);
+    // first order of this person (by phone or Telegram): the first-order discount is applied by hand
+    const first = await isFirstOrder(o.digits, tgUser?.id ?? null);
+    const { data: st } = await db.from("settings").select("data").eq("id", 1).single();
+    const disc = first ? Math.max(0, Math.round(Number(st?.data?.firstOrderDiscount) || 0)) : 0;
     const referrer = l.enabled ? await findReferrer(o.digits, tgUser?.id ?? null, String(body?.ref ?? "")) : null;
     let used = 0;
     const want = Math.floor(Number(body?.points) || 0);
@@ -132,7 +137,7 @@ Deno.serve(async (req) => {
     const { data: saved, error } = await db.from("orders").insert({
       source: appUser ? "telegram" : "site", items: o.items, subtotal: o.subtotal, shipping: o.shipping,
       total: o.total, delivery: o.way, customer: { ...o.customer, phone_digits: o.digits }, tg_user: tgUser, client_key: key,
-      points_used: used, referrer,
+      points_used: used, referrer, first_order: first,
     }).select("code").single();
     if (error) {
       // two identical requests at the same moment: the second one hits the unique key
@@ -145,17 +150,17 @@ Deno.serve(async (req) => {
     const refName = ref ? (ref.username ? "@" + ref.username : ref.first_name || "покупатель") : "";
 
     // notifications never fail the order: tg() swallows errors and times out after 8 s
-    const text = message({ ...o, fromApp: !!appUser, used, refName }, saved.code, tgUser);
+    const text = message({ ...o, fromApp: !!appUser, used, refName, first, disc }, saved.code, tgUser);
     const { data: chats } = await db.from("tg_admins").select("chat_id");
     await Promise.allSettled((chats ?? []).map((ch) =>
       tg("sendMessage", { chat_id: ch.chat_id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } })));
     if (tgUser) {
       await tg("sendMessage", {
         chat_id: tgUser.id, parse_mode: "HTML",
-        text: `Спасибо! Заказ <b>${saved.code}</b> принят 🎉\nСумма: ${rub(o.total)}${o.shipping === null ? " + доставка СДЭК" : ""}${used ? ` (списано ${used} баллов)` : ""}.\nМы свяжемся с вами, чтобы подтвердить детали.`,
+        text: `Спасибо! Заказ <b>${saved.code}</b> принят 🎉\nСумма: ${rub(o.total)}${o.shipping === null ? " + доставка СДЭК" : ""}${used ? ` (списано ${used} баллов)` : ""}.${disc ? `\nЭто ваш первый заказ – скидку ${disc}% учтём при подтверждении.` : ""}\nМы свяжемся с вами, чтобы подтвердить детали.`,
       });
     }
-    return Response.json({ ok: true, code: saved.code, total: o.total, shipping: o.shipping, points: used, notified: (chats ?? []).length }, { headers });
+    return Response.json({ ok: true, code: saved.code, total: o.total, shipping: o.shipping, points: used, first, discount: disc, notified: (chats ?? []).length }, { headers });
   } catch (e) {
     const bad = e instanceof Bad;
     if (!bad) console.error("order failed:", e);

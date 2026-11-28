@@ -11,10 +11,12 @@ window.AdmOrders = (() => {
   const when = (iso) => new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   async function load(quiet) {
-    const [o, c] = await Promise.all([
+    const [o, c, st] = await Promise.all([
       sb.from("orders").select("*").order("created_at", { ascending: false }).limit(LIMIT),
       sb.from("tg_admins").select("*").order("linked_at"),
+      sb.from("settings").select("data").eq("id", 1),
     ]);
+    state.disc = Math.round(Number(st.data && st.data[0] && st.data[0].data.firstOrderDiscount) || 0);
     if (o.error) { if (!quiet) toast("Не удалось загрузить заказы", true); return; }
     state.items = o.data;
     state.chats = c.data || [];
@@ -42,7 +44,7 @@ window.AdmOrders = (() => {
       : esc(o.tg_user.first_name || "покупатель")) : "";
     return `<details class="or or--${o.status}" data-id="${o.id}">
       <summary>
-        <span class="or__top"><b>${esc(o.code)}</b><i class="or__st">${ST[o.status]}</i><small>${when(o.created_at)}</small></span>
+        <span class="or__top"><b>${esc(o.code)}</b><i class="or__st">${ST[o.status]}</i>${o.first_order ? `<i class="or__first">1-й заказ</i>` : ""}<small>${when(o.created_at)}</small></span>
         <span class="or__mid">${esc(c.name)} · ${rub(o.total)}${o.shipping === null ? " + СДЭК" : ""}</span>
         <span class="or__low">${WAY[o.delivery]} · ${o.source === "telegram" ? "Telegram" : "сайт"} · ${o.items.reduce((s, i) => s + i.qty, 0)} шт.</span>
       </summary>
@@ -52,6 +54,7 @@ window.AdmOrders = (() => {
           <div><dt>Телефон</dt><dd><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></dd></div>
           ${tg ? `<div><dt>Telegram</dt><dd>${tg}</dd></div>` : ""}
           <div><dt>Доставка</dt><dd>${o.shipping === null ? "по тарифу СДЭК" : o.shipping ? rub(o.shipping) : "бесплатно"}</dd></div>
+          ${o.first_order ? `<div class="or__firstrow"><dt>Первый заказ</dt><dd>${state.disc ? `скидка ${state.disc}% ≈ ${rub(Math.round((o.subtotal - (o.points_used || 0)) * state.disc / 100))} – учесть при подтверждении` : "да"}</dd></div>` : ""}
           ${o.points_used ? `<div><dt>Баллами</dt><dd>−${rub(o.points_used)} (товары ${rub(o.subtotal)})</dd></div>` : ""}
           ${o.referrer ? `<div><dt>Пригласил</dt><dd>${esc(who(o.referrer))}${o.status === "done" ? " · баллы начислены" : " · получит баллы, когда заказ будет выполнен"}</dd></div>` : ""}
           ${buyer && state.people[buyer] ? `<div><dt>Баллы покупателя</dt><dd>${Math.max(0, state.balances[buyer] || 0)} <button type="button" class="link" data-points="${buyer}">Изменить</button></dd></div>` : ""}

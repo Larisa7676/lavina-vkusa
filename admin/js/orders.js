@@ -6,15 +6,16 @@ window.AdmOrders = (() => {
   const WAY = { courier: "Курьер", pickup: "Самовывоз", cdek: "СДЭК" };
   const LABELS = { recipient: "Получатель", city: "Город", address: "Адрес", date: "Дата", time: "Время", card: "Открытка", comment: "Комментарий" };
   const state = { items: [], filter: "active", chats: [] };
+  const LIMIT = 300;
   const rub = (n) => (n ?? 0).toLocaleString("ru-RU") + " ₽";
   const when = (iso) => new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-  async function load() {
+  async function load(quiet) {
     const [o, c] = await Promise.all([
-      sb.from("orders").select("*").order("created_at", { ascending: false }).limit(200),
+      sb.from("orders").select("*").order("created_at", { ascending: false }).limit(LIMIT),
       sb.from("tg_admins").select("*").order("linked_at"),
     ]);
-    if (o.error) { toast("Не удалось загрузить заказы", true); return; }
+    if (o.error) { if (!quiet) toast("Не удалось загрузить заказы", true); return; }
     state.items = o.data;
     state.chats = c.data || [];
     window.AdmApp && window.AdmApp.badge(state.items.filter((x) => x.status === "new").length);
@@ -50,9 +51,11 @@ window.AdmOrders = (() => {
 
   function tgBlock() {
     const list = state.chats.map((c) => `<li>${esc(c.name || "Чат " + c.chat_id)}<button type="button" class="link" data-unlink="${c.chat_id}">Отключить</button></li>`).join("");
-    return `<section class="f-group or-tg"><h2>Уведомления в Telegram</h2>
-      ${list ? `<ul>${list}</ul>` : `<p class="muted">Пока никто не подключён – новые заказы видны только здесь.</p>`}
-      <button type="button" class="btn btn--ghost btn--sm" data-link>+ Подключить Telegram</button></section>`;
+    if (!list) return `<section class="f-group or-tg or-tg--warn"><h2>Уведомления не подключены</h2>
+      <p>Сейчас о новых заказах никто не узнает, пока не откроет эту страницу. Нажмите кнопку и в Telegram нажмите «Запустить» – заказы будут приходить туда сразу.</p>
+      <button type="button" class="btn btn--primary btn--sm" data-link>Подключить Telegram</button></section>`;
+    return `<section class="f-group or-tg"><h2>Уведомления в Telegram</h2><ul>${list}</ul>
+      <button type="button" class="btn btn--ghost btn--sm" data-link>+ Подключить ещё один</button></section>`;
   }
 
   function render() {
@@ -62,9 +65,11 @@ window.AdmOrders = (() => {
     const chips = [["active", `Текущие ${n("active")}`], ["done", "Выполненные"], ["cancel", "Отменённые"], ["all", "Все"]];
     app.innerHTML = `<div class="ords">
       <div class="pl-head"><h1>Заказы</h1><button class="btn btn--ghost btn--sm" type="button" data-reload>Обновить</button></div>
+      ${state.chats.length ? "" : tgBlock()}
       <div class="picks pl-cats">${chips.map(([k, l]) => `<label class="pick"><input type="radio" name="of" value="${k}" ${f === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
       ${items.length ? items.map(card).join("") : `<p class="adm-loading">Здесь пока пусто</p>`}
-      ${tgBlock()}</div>`;
+      ${state.chats.length ? tgBlock() : ""}
+      ${state.items.length >= LIMIT ? `<p class="muted">Показаны последние ${LIMIT} заказов.</p>` : ""}</div>`;
   }
 
   async function setStatus(id, status) {
@@ -111,9 +116,36 @@ window.AdmOrders = (() => {
     });
   }
 
+  // keep the list fresh without pressing "Обновить": every 30 s while the admin is open on screen
+  const onScreen = () => !!app.querySelector(".ords");
+  async function poll() {
+    if (document.hidden) return;
+    if (!onScreen()) {                       // another tab is open: only refresh the badge
+      const { count } = await sb.from("orders").select("id", { count: "exact", head: true }).eq("status", "new");
+      if (count != null) window.AdmApp && window.AdmApp.badge(count);
+      return;
+    }
+    const before = new Set(state.items.map((o) => o.id));
+    const sig = () => state.items.map((o) => o.id + o.status + o.note).join();
+    const old = sig();
+    await load(true);
+    const fresh = state.items.filter((o) => !before.has(o.id));
+    if (fresh.length) { toast(fresh.length === 1 ? `Новый заказ ${fresh[0].code}` : `Новых заказов: ${fresh.length}`); try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
+    // don't redraw under the fingers: skip while a note is being typed
+    if (sig() === old || app.querySelector("[data-note]:focus")) return;
+    const open = [...app.querySelectorAll(".or[open]")].map((d) => d.dataset.id), y = window.scrollY;
+    render();
+    open.forEach((id) => app.querySelector(`.or[data-id="${id}"]`)?.setAttribute("open", ""));
+    window.scrollTo(0, y);
+  }
+
   let bound = false;
   async function show() {
-    if (!bound) { bind(); bound = true; }
+    if (!bound) {
+      bind(); bound = true;
+      setInterval(() => poll().catch(() => {}), 30000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) poll().catch(() => {}); });
+    }
     app.innerHTML = `<p class="adm-loading">Загружаю заказы…</p>`;
     await load();
     render();

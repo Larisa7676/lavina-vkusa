@@ -1,6 +1,8 @@
 // Settings tab: contacts, hours, promo ticker, delivery prices, first-order discount.
 window.AdmSettings = (() => {
-  const { sb, app, esc, toast } = window.Adm;
+  const { sb, app, esc, toast, ru, setGuard, canLeave } = window.Adm;
+  let start = "";
+  const state = (form) => JSON.stringify([...new FormData(form)]);
   let data = {};
 
   const inp = (name, label, val, extra = "") =>
@@ -19,8 +21,8 @@ window.AdmSettings = (() => {
           ${inp("phone", "Телефон", data.phone, 'type="tel" placeholder="+7 988 338-99-76"')}
           <label class="sw">WhatsApp на этом же номере<input type="checkbox" name="wa_same" ${!data.whatsapp || data.whatsapp === digits(data.phone) ? "checked" : ""}></label>
           ${inp("whatsapp", "Номер WhatsApp (если другой)", data.whatsapp, 'type="tel" placeholder="79883389976"')}
-          ${inp("telegram", "Telegram", data.telegram, 'placeholder="@username или ссылка"')}
-          ${inp("vk", "ВКонтакте", data.vk, 'placeholder="ссылка на группу"')}
+          ${inp("telegram", "Telegram", data.telegram, 'placeholder="@username или ссылка t.me/..."')}
+          ${inp("vk", "ВКонтакте", data.vk, 'placeholder="vk.com/имя_группы"')}
           ${inp("city", "Город", data.city)}
           ${inp("address", "Адрес самовывоза", data.address)}
           ${inp("hours", "Часы работы", data.hours, 'placeholder="Ежедневно с 9:00 до 21:00"')}
@@ -42,33 +44,43 @@ window.AdmSettings = (() => {
         <button type="button" class="btn btn--ghost btn--sm" data-pass>Сменить пароль</button>
       </section>`;
     sb.auth.getUser().then(({ data: u }) => { const el = app.querySelector("[data-me]"); if (el && u.user) el.textContent = u.user.email; });
-    app.querySelector("[data-pass]").addEventListener("click", () => window.Adm.passwordScreen(show));
+    app.querySelector("[data-pass]").addEventListener("click", async () => {
+      if (await canLeave()) window.Adm.passwordScreen(show, show);
+    });
     const form = app.querySelector("[data-set]");
     const waField = form.whatsapp.closest(".f");
     const syncWa = () => { waField.hidden = form.wa_same.checked; };
     form.wa_same.addEventListener("change", syncWa); syncWa();
     form.addEventListener("submit", (e) => { e.preventDefault(); save(form); });
+    start = state(form);
+    setGuard({ dirty: () => state(form) !== start });
   }
 
+  // same rules as the site (js/layout.js): store "name" for Telegram and a full link for VK
+  const tgName = (v) => String(v || "").trim().replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+  const vkUrl = (v) => { v = String(v || "").trim(); if (!v) return ""; if (/^https?:\/\//i.test(v)) return v; if (/^(m\.)?vk\.(com|ru)\//i.test(v)) return "https://" + v; return "https://vk.com/" + v.replace(/^@/, ""); };
   const digits = (s) => String(s || "").replace(/\D/g, "").replace(/^8(?=\d{10}$)/, "7");
   const num = (v) => (v === "" || v == null ? null : Math.max(0, Math.round(+v)));
 
   async function save(form) {
     const f = Object.fromEntries(new FormData(form));
     const phoneDigits = digits(f.phone);
+    if (phoneDigits.length < 10) { toast("Проверьте телефон: он нужен для кнопок «Позвонить» на сайте", true); form.phone.focus(); return; }
     const next = {
       ...data,
       phone: f.phone.trim(),
       phoneRaw: phoneDigits ? "+" + phoneDigits : "",
       whatsapp: form.wa_same.checked ? phoneDigits : digits(f.whatsapp),
-      telegram: f.telegram.trim(), vk: f.vk.trim(), city: f.city.trim(), address: f.address.trim(), hours: f.hours.trim(),
+      telegram: tgName(f.telegram), vk: vkUrl(f.vk), city: f.city.trim(), address: f.address.trim(), hours: f.hours.trim(),
       promoBar: f.promoBar.split("\n").map((s) => s.trim()).filter(Boolean),
       firstOrderDiscount: num(f.discount) ?? 0,
       delivery: { ...(data.delivery || {}), courier: { ...((data.delivery || {}).courier || {}), price: num(f.courier_price) ?? 0, freeFrom: num(f.courier_free) } },
     };
     const { error } = await sb.from("settings").update({ data: next }).eq("id", 1);
-    if (error) { toast("Не сохранилось: " + error.message, true); return; }
+    if (error) { toast("Не сохранилось. " + ru(error), true); return; }
     data = next;
+    form.telegram.value = next.telegram; form.vk.value = next.vk;
+    start = state(form);
     toast("Сохранено. На сайте обновится в течение пары минут");
   }
 

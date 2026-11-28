@@ -1,6 +1,6 @@
 // Product editor: all fields, photos from the phone camera / gallery, save and delete.
 window.AdmEditor = (() => {
-  const { sb, app, esc, toast, slugify, uploadPhoto, removePhotos } = window.Adm;
+  const { sb, app, esc, toast, ru, slugify, uploadPhoto, removePhotos, setGuard, canLeave } = window.Adm;
   const BADGES = [["hit", "Хит"], ["new", "Новинка"], ["sale", "Акция"]];
   let cur, photos, uploaded;          // product being edited, its photo URLs, photos uploaded in this session
 
@@ -69,7 +69,22 @@ window.AdmEditor = (() => {
         </div>
       </form>`;
     window.scrollTo(0, 0);
-    bind(app.querySelector("[data-ed]"));
+    const form = app.querySelector("[data-ed]");
+    bind(form);
+
+    // remember the starting state: leaving with changes asks first; photos uploaded but not saved get deleted
+    const state = () => JSON.stringify([[...new FormData(form)], photos]);
+    const start = state();
+    setGuard({ dirty: () => state() !== start, leave: async () => { await removePhotos(uploaded); uploaded = []; } });
+    // the phone's own "back" button returns to the list instead of leaving the admin (see popstate in app.js)
+    if (!(history.state && history.state.ed)) history.pushState({ ed: 1 }, "");
+  }
+
+  // after save / delete: nothing is unsaved any more and the "back" step is not needed
+  function done() {
+    setGuard(null);
+    if (history.state && history.state.ed) history.replaceState(null, "");
+    window.AdmList.show();
   }
 
   function bind(form) {
@@ -96,10 +111,8 @@ window.AdmEditor = (() => {
     });
 
     form.querySelector("[data-back]").addEventListener("click", async () => {
-      // leaving without saving: photos uploaded just now are not used anywhere – delete them
-      if (uploaded.length && !confirm("Выйти без сохранения? Изменения пропадут.")) return;
-      await removePhotos(uploaded);
-      uploaded = [];
+      if (!(await canLeave())) return;
+      if (history.state && history.state.ed) history.replaceState(null, "");
       window.AdmList.show();
     });
 
@@ -107,10 +120,10 @@ window.AdmEditor = (() => {
     if (rm) rm.addEventListener("click", async () => {
       if (!confirm(`Удалить «${cur.name}» навсегда? Если товар просто закончился, лучше выключить «Показывать на сайте».`)) return;
       const { error } = await sb.from("products").delete().eq("id", cur.id);
-      if (error) { toast("Не удалось удалить", true); return; }
+      if (error) { toast("Не удалось удалить: " + ru(error), true); return; }
       await removePhotos([...cur.images, ...uploaded]);
       toast("Товар удалён");
-      window.AdmList.show();
+      done();
     });
 
     form.addEventListener("submit", (e) => { e.preventDefault(); save(form); });
@@ -143,11 +156,11 @@ window.AdmEditor = (() => {
       ({ error } = await sb.from("products").insert({ ...row, id, sort: window.AdmList.minSort() - 1 }));
     }
     btn.disabled = false; btn.textContent = "Сохранить";
-    if (error) { err.hidden = false; err.textContent = "Не сохранилось: " + error.message; return; }
+    if (error) { err.hidden = false; err.textContent = "Не сохранилось. " + ru(error); return; }
     await removePhotos(uploaded.filter((u) => !photos.includes(u)));
     uploaded = [];
     toast("Сохранено. На сайте появится в течение пары минут");
-    window.AdmList.show();
+    done();
   }
 
   return { open };

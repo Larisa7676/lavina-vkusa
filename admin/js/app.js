@@ -1,18 +1,32 @@
 // Admin entry: decides between login, "set a password" and the panel itself.
 (() => {
-  const { sb, app, esc, loginScreen, passwordScreen } = window.Adm;
+  const { sb, app, esc, loginScreen, passwordScreen, canLeave, setGuard } = window.Adm;
   const tabs = document.querySelector("[data-tabs]");
   const out = document.querySelector("[data-logout]");
   let started = false;
 
   document.querySelectorAll("[data-icon]").forEach((el) => { el.innerHTML = window.ICONS[el.dataset.icon] || ""; });
 
+  let current = "orders";
   function tab(name) {
+    current = name;
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
     ({ orders: window.AdmOrders, products: window.AdmList, settings: window.AdmSettings })[name].show();
   }
-  tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) tab(b.dataset.tab); });
-  out.addEventListener("click", () => sb.auth.signOut());
+  tabs.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (!b || !(await canLeave())) return;
+    if (history.state && history.state.ed) history.replaceState(null, "");
+    tab(b.dataset.tab);
+  });
+  out.addEventListener("click", async () => { if (await canLeave()) sb.auth.signOut(); });
+
+  // phone "back" inside the product editor: back to the list (asks first if something is unsaved)
+  window.addEventListener("popstate", async () => {
+    if (!started) return;
+    if (await canLeave()) tab(current);
+    else history.pushState({ ed: 1 }, "");
+  });
 
   const badgeEl = document.querySelector("[data-badge]");
   window.AdmApp = { badge: (n) => { badgeEl.hidden = !n; badgeEl.textContent = n; } };
@@ -42,7 +56,7 @@
   // While the "set a password" screen is open, ignore them all, or the panel would replace it.
   let pwMode = false;
   sb.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT") { pwMode = false; stop(); return; }
+    if (event === "SIGNED_OUT") { pwMode = false; setGuard(null); stop(); return; }
     if (event === "PASSWORD_RECOVERY" || (session && window.Adm.needsPassword)) {
       window.Adm.needsPassword = false;
       if (!pwMode) { pwMode = true; passwordScreen(() => { pwMode = false; start(session); }); }

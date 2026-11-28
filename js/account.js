@@ -4,15 +4,13 @@
 window.whenData(async () => {
   const S = window.SITE, I = window.ICONS, esc = window.Card.esc, fmt = window.formatPrice;
   const root = document.getElementById("account"), who = document.getElementById("who");
-  const LOGIN_KEY = "lv_tg_login";
   const ST = { new: ["Принят", "new"], work: ["Собираем", "work"], done: ["Выполнен", "done"], cancel: ["Отменён", "cancel"] };
   const WAY = { courier: "Курьер", pickup: "Самовывоз", cdek: "СДЭК" };
 
-  const readLogin = () => { try { return JSON.parse(localStorage.getItem(LOGIN_KEY)); } catch { return null; } };
   const W = await window.TG;                         // Telegram.WebApp in the mini app, null on the website
 
   async function load() {
-    const login = W ? null : readLogin();
+    const login = W ? null : window.Auth.get();
     if (!W && !login) return loginScreen();
     root.innerHTML = `<p class="muted">Загружаю заказы…</p>`;
     let res;
@@ -29,7 +27,7 @@ window.whenData(async () => {
       return;
     }
     if (res.error === "auth") {                      // login expired or invalid: ask again
-      try { localStorage.removeItem(LOGIN_KEY); } catch {}
+      if (!W) { window.Auth.logout(); return; }        // auth:change redraws the login screen
       return loginScreen(W ? "Не получилось узнать вас в Telegram. Закройте магазин и откройте его снова из бота." : "");
     }
     if (!res.ok) { root.innerHTML = `<p class="form-err">${esc(res.error)}</p>`; return; }
@@ -41,25 +39,17 @@ window.whenData(async () => {
     root.innerHTML = `
       <div class="acc-login">
         <img src="img/emblem-256.png" alt="" width="96" height="96">
-        <h2>Войдите через Telegram</h2>
-        <p class="muted">Здесь видно все ваши заказы и их статус. Пароль не нужен: одно нажатие – и готово.</p>
         ${msg ? `<p class="form-err">${esc(msg)}</p>` : ""}
-        ${W ? "" : `<div class="acc-widget" id="tg-widget"></div>`}
-        <a class="btn btn--ghost" href="https://t.me/${esc(S.bot)}" target="_blank" rel="noopener">${I.chat} Открыть магазин в Telegram</a>
+        <div data-auth></div>
       </div>`;
     if (W) return;
-    // official "Log in with Telegram" button; Telegram calls window.lvTgAuth(user) after the buyer confirms
-    window.lvTgAuth = (user) => { try { localStorage.setItem(LOGIN_KEY, JSON.stringify(user)); } catch {} load(); };
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = "https://telegram.org/js/telegram-widget.js?22";
-    s.dataset.telegramLogin = S.bot;
-    s.dataset.size = "large";
-    s.dataset.radius = "12";
-    s.dataset.requestAccess = "write";              // lets the bot send "order accepted" messages
-    s.dataset.onauth = "lvTgAuth(user)";
-    document.getElementById("tg-widget").append(s);
+    window.Auth.render(root.querySelector("[data-auth]"), {
+      title: "Войдите через Telegram",
+      text: "Здесь видно все ваши заказы, их статус и баллы. Пароль не нужен.",
+    });
   }
+  // logged in / out in this or another tab: redraw
+  window.addEventListener("auth:change", () => { if (!W) load(); });
 
   function card(o) {
     const [label, cls] = ST[o.status] || ["", ""];
@@ -118,7 +108,7 @@ window.whenData(async () => {
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-copy]")) { copy(invite.site); return; }
     if (e.target.closest("[data-share]")) { share(); return; }
-    if (e.target.closest("[data-out]")) { try { localStorage.removeItem(LOGIN_KEY); } catch {} loginScreen(); return; }
+    if (e.target.closest("[data-out]")) { window.Auth.logout(); return; }
     const b = e.target.closest("[data-repeat]");
     if (!b) return;
     const o = orders.find((x) => x.code === b.dataset.repeat);

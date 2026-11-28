@@ -80,10 +80,36 @@ window.whenData(() => {
   const plural = (n) => (n % 10 === 1 && n % 100 !== 11 ? "балл" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "балла" : "баллов");
   $("points").addEventListener("change", (e) => { if (e.target.id === "use-points") { usePts = e.target.checked; renderSummary(); } });
 
+  // ---- login before ordering (in the mini app Telegram already knows the buyer) ----
+  const authBox = $("auth-box");
+  async function gate() {
+    const W = await window.TG;
+    if (W) { authBox.hidden = true; $("submit").hidden = false; return; }
+    const l = window.Auth.get();
+    authBox.hidden = false;
+    if (l) {
+      authBox.innerHTML = `<p class="auth-me">Вы вошли через Telegram как <b>${esc(window.Auth.name() || "покупатель")}</b> · <button class="link" type="button" data-logout>Выйти</button></p>`;
+      $("submit").hidden = false;
+      if (!$("name").value.trim()) $("name").value = [l.first_name, l.last_name].filter(Boolean).join(" ");
+      return;
+    }
+    $("submit").hidden = true;
+    window.Auth.render(authBox, {
+      title: "Войдите, чтобы оформить заказ",
+      text: "Через Telegram: так вы увидите статус заказа, получите уведомления и баллы. Пароль не нужен.",
+      extra: `<p class="auth__alt">Нет Telegram? <a href="tel:${S.phoneRaw}">Позвоните</a> или <a href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener" data-wa-order>напишите в WhatsApp</a> – оформим заказ.</p>`,
+    });
+  }
+  authBox.addEventListener("click", (e) => {
+    if (e.target.closest("[data-logout]")) { window.Auth.logout(); return; }
+    const wa = e.target.closest("[data-wa-order]");              // WhatsApp with everything already filled in
+    if (wa) wa.href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(orderText())}`;
+  });
+  window.addEventListener("auth:change", () => { pts = null; usePts = false; gate(); loadPoints(); if (window.Cart.count() && $("done").hidden) renderSummary(); });
+
   async function loadPoints() {
     const W = await window.TG;
-    let login = null;
-    try { login = JSON.parse(localStorage.getItem("lv_tg_login")); } catch {}
+    const login = window.Auth.get();
     if (!W && !login) return;
     try {
       const r = await fetch(`${S.supabaseUrl}/functions/v1/me`, {
@@ -105,7 +131,7 @@ window.whenData(() => {
     else if (e.target.closest("[data-dec]")) window.Cart.set(id, window.Cart.qtyOf(id) - 1);
     else if (e.target.closest("[data-del]")) window.Cart.remove(id);
   });
-  $("ways").addEventListener("change", (e) => { way = e.target.value; renderWays(); renderSummary(); });
+  $("ways").addEventListener("change", (e) => { way = e.target.value; renderWays(); renderSummary(); saveDraft(); });
   window.addEventListener("cart:change", renderAll);
 
   function setError(id, msg) {
@@ -117,7 +143,20 @@ window.whenData(() => {
     if (!err) { err = document.createElement("p"); err.className = "field__err"; err.id = `${id}-err`; field.append(err); input.setAttribute("aria-describedby", err.id); }
     err.textContent = msg || "";
   }
-  form.addEventListener("input", (e) => { if (e.target.id) setError(e.target.id, ""); });
+  form.addEventListener("input", (e) => { if (e.target.id) setError(e.target.id, ""); saveDraft(); });
+
+  // the form survives a reload: on phones the browser may reload this tab while the buyer logs in via Telegram
+  const DRAFT = "lv_checkout_draft", FIELDS = ["name", "phone", "recipient", "city", "address", "date", "time", "card", "comment"];
+  function saveDraft() {
+    try { sessionStorage.setItem(DRAFT, JSON.stringify({ way, ...Object.fromEntries(FIELDS.map((k) => [k, $(k).value])) })); } catch {}
+  }
+  (() => {
+    let d = null;
+    try { d = JSON.parse(sessionStorage.getItem(DRAFT)); } catch {}
+    if (!d) return;
+    FIELDS.forEach((k) => { if (d[k] && !(k === "date" && d[k] < today)) $(k).value = d[k]; });
+    if (d.way && D[d.way]) way = d.way;
+  })();
 
   function validate() {
     let first = null;
@@ -161,7 +200,7 @@ window.whenData(() => {
       points: ptsUsed(),
       ref: (() => { try { return localStorage.getItem("lv_ref") || ""; } catch { return ""; } })(),
       initData: (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "",
-      login: (() => { try { return JSON.parse(localStorage.getItem("lv_tg_login")); } catch { return null; } })(),   // "Войти через Telegram" on the site
+      login: window.Auth.get(),                    // "Войти через Telegram" on the site
     };
   }
 
@@ -192,6 +231,7 @@ window.whenData(() => {
 
   let sending = false;
   async function send() {
+    if (!(await window.TG) && !window.Auth.get()) { gate(); authBox.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     if (sending || !validate()) return;
     sending = true;
     const btn = $("submit"), err = $("send-err"), wa = $("send-wa");
@@ -204,7 +244,7 @@ window.whenData(() => {
       });
       const res = await r.json().catch(() => ({}));
       if (!res.ok) throw Object.assign(new Error(res.error || "Не удалось отправить заказ. Попробуйте ещё раз или позвоните нам."), { server: r.status >= 500 || !res.error });
-      try { localStorage.setItem("lv_last_order", JSON.stringify({ code: res.code, at: Date.now() })); sessionStorage.removeItem("lv_order_key"); localStorage.removeItem("lv_ref"); } catch {}
+      try { localStorage.setItem("lv_last_order", JSON.stringify({ code: res.code, at: Date.now() })); sessionStorage.removeItem("lv_order_key"); sessionStorage.removeItem("lv_checkout_draft"); localStorage.removeItem("lv_ref"); } catch {}
       window.Cart.clear();
       showDone(res);
     } catch (e) {
@@ -226,5 +266,6 @@ window.whenData(() => {
   form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
 
   renderAll();
+  gate();
   loadPoints();
 });

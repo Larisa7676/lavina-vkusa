@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Montserrat:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/base.css?v=2">
-  <link rel="stylesheet" href="css/layout.css?v=3">
+  <link rel="stylesheet" href="css/layout.css?v=5">
   <link rel="stylesheet" href="css/card.css?v=1">
   <link rel="stylesheet" href="css/pages.css?v=3">
   <link rel="stylesheet" href="css/checkout.css?v=4">
@@ -69,7 +69,8 @@
           <p class="summary__promo">Первый заказ? Скидку <b data-discount>10</b>% учтём при подтверждении.</p>
           <p class="form-err" id="send-err" role="alert" hidden></p>
           <a class="btn btn--ghost btn--block send-wa" id="send-wa" target="_blank" rel="noopener" hidden>Отправить заказ в WhatsApp</a>
-          <button class="btn btn--primary btn--block" type="submit" form="form" id="submit">Отправить заказ</button>
+          <div id="auth-box" hidden></div>
+          <button class="btn btn--primary btn--block" type="submit" form="form" id="submit" hidden>Отправить заказ</button>
           <p class="summary__legal muted">Нажимая кнопку, вы соглашаетесь на обработку персональных данных для выполнения заказа. Оплата после подтверждения: мы свяжемся с вами.</p>
         </aside>
       </div>
@@ -97,7 +98,8 @@
   <script src="js/cart.js?v=2"></script>
   <script src="js/layout.js?v=5"></script>
   <script src="js/tg.js?v=4"></script>
+  <script src="js/auth.js?v=1"></script>
   <script src="js/card.js?v=1"></script>
-  <script src="js/checkout.js?v=6"></script>
+  <script src="js/checkout.js?v=8"></script>
 </body>
 </html>

@@ -31,13 +31,15 @@ async function build(body: any) {
   const c: Record<string, string> = {};
   for (const f of FIELDS) c[f] = String(body?.customer?.[f] ?? "").trim().slice(0, f === "comment" || f === "card" ? 600 : 200);
   for (const f of WAYS[way].need) if (!c[f]) throw new Bad("Заполните все обязательные поля");
-  if (c.phone.replace(/\D/g, "").length < 10) throw new Bad("Проверьте номер телефона");
+  const digits = phoneDigits(c.phone);
+  if (digits.length < 10 || digits.length > 15) throw new Bad("Проверьте номер телефона");
+  if (c.date) checkDate(c.date);
 
   const raw = Array.isArray(body?.items) ? body.items.slice(0, 50) : [];
   const qty = new Map<string, number>();
   for (const it of raw) {
     const q = Math.floor(Number(it?.qty));
-    if (typeof it?.id === "string" && q >= 1 && q <= 99) qty.set(it.id, (qty.get(it.id) ?? 0) + q);
+    if (typeof it?.id === "string" && q >= 1) qty.set(it.id, Math.min(99, (qty.get(it.id) ?? 0) + q));
   }
   if (!qty.size) throw new Bad("Корзина пуста");
 
@@ -50,7 +52,27 @@ async function build(body: any) {
   const { data: st } = await db.from("settings").select("data").eq("id", 1).single();
   const courier = st?.data?.delivery?.courier ?? { price: 0 };
   const shipping = way === "pickup" ? 0 : way === "cdek" ? null : courier.freeFrom && subtotal >= courier.freeFrom ? 0 : (courier.price ?? 0);
-  return { way, customer: c, items, subtotal, shipping, total: subtotal + (shipping ?? 0) };
+  return { way, customer: c, digits, items, subtotal, shipping, total: subtotal + (shipping ?? 0) };
+}
+
+// 8 988 338-99-76, +7 (988) 3389976 and 79883389976 are the same number
+const phoneDigits = (s: string) => s.replace(/\D/g, "").replace(/^8(?=\d{10}$)/, "7");
+
+// Delivery date: real YYYY-MM-DD, not earlier than yesterday (buyers may be in other time zones), within a year
+function checkDate(s: string) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + "T00:00:00Z") : null;
+  if (!d || isNaN(+d) || d.toISOString().slice(0, 10) !== s) throw new Bad("Проверьте дату доставки");
+  const day = 86400000, msk = Date.now() + 3 * 3600000;
+  const today = Date.UTC(new Date(msk).getUTCFullYear(), new Date(msk).getUTCMonth(), new Date(msk).getUTCDate());
+  if (+d < today - day) throw new Bad("Дата доставки уже прошла – выберите другую");
+  if (+d > today + 366 * day) throw new Bad("Проверьте дату доставки");
+}
+
+const KEY_RE = /^[a-z0-9-]{8,64}$/i;
+
+async function existing(key: string) {
+  const { data } = await db.from("orders").select("code, total, shipping").eq("client_key", key).maybeSingle();
+  return data && { ok: true, code: data.code, total: data.total, shipping: data.shipping, repeat: true };
 }
 
 function message(o: any, code: string, tgUser: any) {
@@ -78,25 +100,41 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST") return new Response("not found", { status: 404, headers });
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => { throw new Bad("Не удалось прочитать заказ. Обновите страницу и попробуйте ещё раз."); });
+
+    // hidden "website" field: people never see it, bots fill it in. Pretend success, save nothing.
+    if (String(body?.customer?.website ?? "").trim()) return Response.json({ ok: true, code: "LV-0000", total: 0, shipping: 0 }, { headers });
+
+    // the same checkout retried (bad connection, double tap): answer with the order already saved
+    const key = KEY_RE.test(String(body?.key ?? "")) ? String(body.key) : null;
+    if (key) { const prev = await existing(key); if (prev) return Response.json(prev, { headers }); }
+
     const o = await build(body);
     const tgUser = await checkInitData(String(body?.initData ?? ""));
 
-    // simple anti-spam: at most 3 orders from one phone in 10 minutes
+    // anti-spam: at most 3 orders from one number and 30 orders in total per 10 minutes
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    const { count } = await db.from("orders").select("id", { count: "exact", head: true })
-      .eq("customer->>phone", o.customer.phone).gte("created_at", since);
-    if ((count ?? 0) >= 3) throw new Bad("Слишком много заказов подряд. Позвоните нам, и мы всё оформим.");
+    const [mine, all] = await Promise.all([
+      db.from("orders").select("id", { count: "exact", head: true }).eq("customer->>phone_digits", o.digits).gte("created_at", since),
+      db.from("orders").select("id", { count: "exact", head: true }).gte("created_at", since),
+    ]);
+    if ((mine.count ?? 0) >= 3) throw new Bad("Слишком много заказов подряд. Позвоните нам, и мы всё оформим.");
+    if ((all.count ?? 0) >= 30) throw new Bad("Сейчас очень много заказов. Позвоните или напишите нам, и мы всё оформим.");
 
     const { data: saved, error } = await db.from("orders").insert({
       source: tgUser ? "telegram" : "site", items: o.items, subtotal: o.subtotal, shipping: o.shipping,
-      total: o.total, delivery: o.way, customer: o.customer, tg_user: tgUser,
+      total: o.total, delivery: o.way, customer: { ...o.customer, phone_digits: o.digits }, tg_user: tgUser, client_key: key,
     }).select("code").single();
-    if (error) throw error;
+    if (error) {
+      // two identical requests at the same moment: the second one hits the unique key
+      if (key && error.code === "23505") { const prev = await existing(key); if (prev) return Response.json(prev, { headers }); }
+      throw error;
+    }
 
+    // notifications never fail the order: tg() swallows errors and times out after 8 s
     const text = message(o, saved.code, tgUser);
     const { data: chats } = await db.from("tg_admins").select("chat_id");
-    await Promise.all((chats ?? []).map((ch) =>
+    await Promise.allSettled((chats ?? []).map((ch) =>
       tg("sendMessage", { chat_id: ch.chat_id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } })));
     if (tgUser) {
       await tg("sendMessage", {

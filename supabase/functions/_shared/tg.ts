@@ -9,15 +9,22 @@ export const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPA
   auth: { persistSession: false },
 });
 
+// Never throws: a slow or broken Telegram must not break the caller (e.g. an already saved order)
 export async function tg(method: string, body: Record<string, unknown>) {
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const j = await r.json();
-  if (!j.ok) console.error(`telegram ${method}:`, j.description);
-  return j;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8000),
+    });
+    const j = await r.json();
+    if (!j.ok) console.error(`telegram ${method}:`, j.description);
+    return j;
+  } catch (e) {
+    console.error(`telegram ${method} failed:`, e);
+    return { ok: false, description: String(e) };
+  }
 }
 
 // HTML parse mode: escape everything that comes from users (Markdown silently drops messages with "_")

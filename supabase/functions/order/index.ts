@@ -1,8 +1,7 @@
 // Accepts an order from the site or the Telegram mini app: validates it, recalculates prices from the
 // database (never trusts the browser), saves it and notifies admins in Telegram.
-import { ADMIN_URL, checkInitData, db, h, tg } from "../_shared/tg.ts";
+import { ADMIN_URL, checkInitData, checkLogin, cors, db, h, tg } from "../_shared/tg.ts";
 
-const ORIGINS = ["https://larisa7676.github.io", "http://localhost:5190", "http://127.0.0.1:5190"];
 const WAYS: Record<string, { title: string; need: string[] }> = {
   courier: { title: "Курьер по городу", need: ["name", "phone", "address", "date"] },
   pickup: { title: "Самовывоз", need: ["name", "phone", "date"] },
@@ -12,16 +11,6 @@ const FIELDS = ["name", "phone", "recipient", "city", "address", "date", "time",
 const LABELS: Record<string, string> = { recipient: "Получатель", city: "Город", address: "Адрес", date: "Дата", time: "Время", card: "Открытка", comment: "Комментарий" };
 
 const rub = (n: number) => n.toLocaleString("ru-RU").replace(/ /g, " ") + " ₽";
-
-function cors(req: Request) {
-  const o = req.headers.get("Origin") ?? "";
-  return {
-    "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0],
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info",
-    "Vary": "Origin",
-  };
-}
 
 class Bad extends Error {}
 
@@ -78,7 +67,7 @@ async function existing(key: string) {
 function message(o: any, code: string, tgUser: any) {
   const c = o.customer;
   const rows = [
-    `🛍 <b>Новый заказ ${code}</b> · ${tgUser ? "из Telegram" : "с сайта"}`, "",
+    `🛍 <b>Новый заказ ${code}</b> · ${o.fromApp ? "из Telegram" : "с сайта"}`, "",
     ...o.items.map((i: any) => `• ${h(i.name)} × ${i.qty} = ${rub(i.sum)}`), "",
     `Товары: ${rub(o.subtotal)}`,
     `Доставка (${WAYS[o.way].title}): ${o.shipping === null ? "по тарифу СДЭК" : o.shipping === 0 ? "бесплатно" : rub(o.shipping)}`,
@@ -110,7 +99,9 @@ Deno.serve(async (req) => {
     if (key) { const prev = await existing(key); if (prev) return Response.json(prev, { headers }); }
 
     const o = await build(body);
-    const tgUser = await checkInitData(String(body?.initData ?? ""));
+    // buyer's Telegram: from the mini app, or from "Log in with Telegram" on the website
+    const appUser = await checkInitData(String(body?.initData ?? ""));
+    const tgUser = appUser ?? await checkLogin(body?.login);
 
     // anti-spam: at most 3 orders from one number and 30 orders in total per 10 minutes
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
@@ -122,7 +113,7 @@ Deno.serve(async (req) => {
     if ((all.count ?? 0) >= 30) throw new Bad("Сейчас очень много заказов. Позвоните или напишите нам, и мы всё оформим.");
 
     const { data: saved, error } = await db.from("orders").insert({
-      source: tgUser ? "telegram" : "site", items: o.items, subtotal: o.subtotal, shipping: o.shipping,
+      source: appUser ? "telegram" : "site", items: o.items, subtotal: o.subtotal, shipping: o.shipping,
       total: o.total, delivery: o.way, customer: { ...o.customer, phone_digits: o.digits }, tg_user: tgUser, client_key: key,
     }).select("code").single();
     if (error) {
@@ -132,7 +123,7 @@ Deno.serve(async (req) => {
     }
 
     // notifications never fail the order: tg() swallows errors and times out after 8 s
-    const text = message(o, saved.code, tgUser);
+    const text = message({ ...o, fromApp: !!appUser }, saved.code, tgUser);
     const { data: chats } = await db.from("tg_admins").select("chat_id");
     await Promise.allSettled((chats ?? []).map((ch) =>
       tg("sendMessage", { chat_id: ch.chat_id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } })));

@@ -63,3 +63,27 @@ export async function checkInitData(initData: string, maxAgeSec = 86400) {
     return null;
   }
 }
+
+// Checks the "Log in with Telegram" widget payload from the website; returns the Telegram user or null.
+// Signature rules differ from the mini app: secret = SHA-256(bot token). Logins stay valid for 30 days.
+export async function checkLogin(login: any, maxAgeSec = 30 * 86400) {
+  if (!login || typeof login !== "object" || !TOKEN || !login.hash) return null;
+  const check = Object.keys(login).filter((k) => k !== "hash" && login[k] != null).sort()
+    .map((k) => `${k}=${login[k]}`).join("\n");
+  const secret = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(TOKEN)));
+  if (hex(await hmac(secret, check)) !== String(login.hash)) return null;
+  if (Date.now() / 1000 - Number(login.auth_date || 0) > maxAgeSec) return null;
+  return { id: Number(login.id), username: login.username ?? null, first_name: login.first_name ?? "", last_name: login.last_name ?? "" };
+}
+
+// Site addresses allowed to call our functions from the browser
+const ORIGINS = ["https://larisa7676.github.io", "http://localhost:5190", "http://127.0.0.1:5190"];
+export function cors(req: Request) {
+  const o = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0],
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info",
+    "Vary": "Origin",
+  };
+}

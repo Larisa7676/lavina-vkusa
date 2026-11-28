@@ -4,7 +4,7 @@
 //  - the inviter gets a message when points arrive.
 // Called from the admin with the admin's own login token; anyone else gets 403.
 import { cors, db, h, SHOP_URL, tg } from "../_shared/tg.ts";
-import { loyalty, syncOrder } from "../_shared/points.ts";
+
 
 const STATUSES = ["new", "work", "done", "cancel"];
 const TO_BUYER: Record<string, (code: string) => string> = {
@@ -29,13 +29,21 @@ Deno.serve(async (req) => {
     const { data: o } = await db.from("orders").select("*").eq("id", id).maybeSingle();
     if (!o) return Response.json({ ok: false, error: "Заказ не найден" }, { status: 404, headers });
 
+    // points are moved by the database trigger; compare the order's ledger rows before and after to tell people
+    const ledger = async () => Object.fromEntries(((await db.from("points").select("kind, amount").eq("order_code", o.code)).data ?? []).map((r) => [r.kind, r.amount]));
+    const before = await ledger();
     const changed = o.status !== status;
     if (changed) {
       const { error } = await db.from("orders").update({ status }).eq("id", id);
       if (error) throw error;
       o.status = status;
     }
-    const res = await syncOrder(o, await loyalty());
+    const after = await ledger();
+    const res = {
+      credited: !before.referral && after.referral ? after.referral : 0,
+      revoked: before.referral && !after.referral ? before.referral : 0,
+      refunded: !before.refund && after.refund ? after.refund : 0,
+    };
 
     if (changed && o.tg_user?.id && TO_BUYER[status]) {
       const extra = res.refunded ? `\nСписанные баллы (${res.refunded}) вернулись на ваш счёт.` : "";

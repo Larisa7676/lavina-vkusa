@@ -51,3 +51,21 @@
   .info-card .ico { grid-row: auto; }
   .contact-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* buyer account (account.html) */
+.acc-login { display: grid; justify-items: center; text-align: center; gap: 14px; padding: 24px 8px 10px; max-width: 420px; margin: 0 auto; }
+.acc-login .btn svg { width: 18px; height: 18px; }
+.acc-widget { min-height: 48px; }
+.acc-order { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; display: grid; gap: 8px; }
+.acc-order header, .acc-order footer, .acc-order li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.acc-order header b { font-size: 17px; }
+.acc-order .muted { font-size: 13px; margin: 0; }
+.acc-order ul { list-style: none; margin: 4px 0; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; gap: 6px; font-size: 14px; }
+.acc-order li b { white-space: nowrap; }
+.acc-order footer { font-size: 15px; }
+.acc-order--cancel { opacity: .7; }
+.acc-st { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--cream-2); white-space: nowrap; }
+.acc-st--new { background: var(--orange-soft); color: var(--orange-dark); }
+.acc-st--work { background: #FFF1C9; color: #8A5A00; }
+.acc-st--done { background: #E6F4D7; color: var(--lime-dark); }
+.page__head .link { font: inherit; color: var(--orange-dark); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }

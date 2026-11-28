@@ -3,6 +3,9 @@
 window.tgName = (v) => String(v || "").trim().replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
 window.vkUrl = (v) => { v = String(v || "").trim(); if (!v) return ""; if (/^https?:\/\//i.test(v)) return v; if (/^(m\.)?vk\.(com|ru)\//i.test(v)) return "https://" + v; return "https://vk.com/" + v.replace(/^@/, ""); };
 
+// opened inside the Telegram mini app (same test as js/tg.js; layout may render before tg.js runs)
+const lvInTg = /tgWebAppData=/.test(location.hash) || (() => { try { return !!sessionStorage.getItem("__telegram__initParams"); } catch (e) { return false; } })();
+
 window.whenData(() => {
   const S = window.SITE, I = window.ICONS;
   let page = document.body.dataset.page || "";
@@ -15,13 +18,16 @@ window.whenData(() => {
     { href: "about.html", label: "О мастерской", id: "about" },
     { href: "delivery.html", label: "Доставка и оплата", id: "delivery" },
     { href: "contacts.html", label: "Контакты", id: "contacts" },
+    { href: "account.html", label: "Мои заказы", id: "account" },
   ];
   const TABS = [
     { href: "index.html", label: "Главная", icon: "home", id: "home" },
     { href: "catalog.html", label: "Каталог", icon: "grid", id: "catalog" },
     { href: "catalog.html?filter=sale", label: "Акции", icon: "tag", id: "sale" },
     { href: "cart.html", label: "Корзина", icon: "bag", id: "cart", count: true },
-    { href: "contacts.html", label: "Связь", icon: "chat", id: "contacts" },
+    lvInTg
+      ? { href: "account.html", label: "Заказы", icon: "user", id: "account" }
+      : { href: "contacts.html", label: "Связь", icon: "chat", id: "contacts" },
   ];
   const ticker = S.promoBar.map((t) => `<span>${t}</span><i>✦</i>`).join("");
 
@@ -35,9 +41,10 @@ window.whenData(() => {
           <span class="logo__text"><b>${S.brand}</b><small>${S.tagline}</small></span>
         </a>
         <nav class="header__nav" aria-label="Основное меню">
-          ${NAV.filter((n) => n.id !== "contacts").map((n) => `<a href="${n.href}" class="${n.id === page ? "is-active" : ""}">${n.label}</a>`).join("")}
+          ${NAV.filter((n) => n.id !== "contacts" && n.id !== "account").map((n) => `<a href="${n.href}" class="${n.id === page ? "is-active" : ""}">${n.label}</a>`).join("")}
         </nav>
         <a class="header__phone" href="tel:${S.phoneRaw}">${I.phone}<span>${S.phone}</span></a>
+        <a class="header__icon header__user" href="account.html" aria-label="Мои заказы">${I.user}</a>
         <a class="header__icon header__cart" href="cart.html" aria-label="Корзина">${I.bag}<span class="cart-count" hidden></span></a>
       </div>
     </header>

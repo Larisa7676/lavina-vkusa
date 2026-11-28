@@ -129,6 +129,7 @@ window.whenData(() => {
       items: window.Cart.lines().map(({ product: p, qty }) => ({ id: p.id, qty })),
       delivery: way, customer,
       initData: (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "",
+      login: (() => { try { return JSON.parse(localStorage.getItem("lv_tg_login")); } catch { return null; } })(),   // "Войти через Telegram" on the site
     };
   }
 

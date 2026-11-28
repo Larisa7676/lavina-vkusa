@@ -1,17 +1,19 @@
 // Telegram mode: when the site is opened as a mini app inside @lavinavkusabot.
 // Loads Telegram's script only there, then adds the native Back / Main buttons, haptics and prefill.
 (() => {
+  let resolveTg;
+  window.TG = new Promise((r) => { resolveTg = r; });     // Telegram.WebApp inside the mini app, null on the website
   const inTg = /tgWebAppData=/.test(location.hash) || (() => {
     try { return !!sessionStorage.getItem("__telegram__initParams"); } catch (e) { return false; }
   })();
-  if (!inTg) return;
+  if (!inTg) { resolveTg(null); return; }
 
   // "is-tg" hides the page's own order button in favour of Telegram's native one.
   // If Telegram's script fails or hangs, give the page button back, or the buyer can't order at all.
   const root = document.documentElement;
   root.classList.add("is-tg");
   let ok = false;
-  const giveUp = () => { if (!ok) root.classList.remove("is-tg"); };
+  const giveUp = () => { if (!ok) { root.classList.remove("is-tg"); resolveTg(null); } };
   const s = document.createElement("script");
   s.src = "https://telegram.org/js/telegram-web-app.js?59";
   s.onload = () => window.whenData(init);
@@ -24,6 +26,7 @@
     if (!W || !W.initData || !W.MainButton) { giveUp(); return; }
     ok = true;
     root.classList.add("is-tg");
+    resolveTg(W);
     const page = document.body.dataset.page;
     const v = (x) => W.isVersionAtLeast && W.isVersionAtLeast(x);
     W.ready();

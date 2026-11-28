@@ -6,15 +6,24 @@
   })();
   if (!inTg) return;
 
-  document.documentElement.classList.add("is-tg");
+  // "is-tg" hides the page's own order button in favour of Telegram's native one.
+  // If Telegram's script fails or hangs, give the page button back, or the buyer can't order at all.
+  const root = document.documentElement;
+  root.classList.add("is-tg");
+  let ok = false;
+  const giveUp = () => { if (!ok) root.classList.remove("is-tg"); };
   const s = document.createElement("script");
   s.src = "https://telegram.org/js/telegram-web-app.js?59";
   s.onload = () => window.whenData(init);
+  s.onerror = giveUp;
+  setTimeout(giveUp, 8000);
   document.head.append(s);
 
   function init() {
     const W = window.Telegram && window.Telegram.WebApp;
-    if (!W || !W.initData) { document.documentElement.classList.remove("is-tg"); return; }
+    if (!W || !W.initData || !W.MainButton) { giveUp(); return; }
+    ok = true;
+    root.classList.add("is-tg");
     const page = document.body.dataset.page;
     const v = (x) => W.isVersionAtLeast && W.isVersionAtLeast(x);
     W.ready();

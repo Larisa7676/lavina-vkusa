@@ -17,8 +17,8 @@ window.whenData(() => {
     const items = [
       [`tel:${S.phoneRaw}`, "phone", S.phone, "Позвонить"],
       [`https://wa.me/${S.whatsapp}`, "whatsapp", "WhatsApp", "Написать в мессенджер"],
-      S.telegram && [`https://t.me/${S.telegram}`, "chat", "Telegram", `@${S.telegram}`],
-      S.vk && [S.vk, "heart", "ВКонтакте", "Наша группа"],
+      window.tgName(S.telegram) && [`https://t.me/${window.tgName(S.telegram)}`, "chat", "Telegram", `@${window.tgName(S.telegram)}`],
+      S.vk && [window.vkUrl(S.vk), "heart", "ВКонтакте", "Наша группа"],
       [null, "clock", "Часы работы", S.hours],
       S.address && [null, "home", "Адрес", S.address],
     ].filter(Boolean);

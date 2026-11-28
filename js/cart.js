@@ -28,7 +28,14 @@ window.Cart = (() => {
     add: (id, n = 1) => set(id, qtyOf(id) + n),
     remove: (id) => set(id, 0),
     clear: () => write([]),
-    count: () => read().reduce((s, i) => s + i.qty, 0),
+    // once the catalog is loaded, count only products that still exist (hidden or deleted ones are not shown)
+    count: () => (window.PRODUCTS.length ? read().filter((i) => window.findProduct(i.id)) : read()).reduce((s, i) => s + i.qty, 0),
+    // drops products that are no longer on sale; call only with fresh data from the database
+    prune() {
+      const items = read(), keep = items.filter((i) => window.findProduct(i.id));
+      if (keep.length !== items.length) write(keep);
+      return items.length - keep.length;
+    },
     lines: () => read()
       .map((i) => ({ ...i, product: window.PRODUCTS.find((p) => p.id === i.id) }))
       .filter((l) => l.product),

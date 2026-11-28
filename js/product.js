@@ -43,6 +43,7 @@ window.whenData(() => {
           <li>${I.clock}<span>Соберём к нужному часу и пришлём фото перед отправкой</span></li>
           <li>${I.chat}<span>Хотите изменить состав? <a href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(`Здравствуйте! Вопрос по товару «${p.name}»: `)}" target="_blank" rel="noopener">Напишите нам</a></span></li>
         </ul>
+        ${p.description ? `<h2 class="pdp__h">Описание</h2><div class="pdp__desc">${p.description.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("")}</div>` : ""}
         <h2 class="pdp__h">Состав</h2>
         <ul class="pdp__inside">${p.inside.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
         ${specs.length ? `<h2 class="pdp__h">Характеристики</h2><dl class="pdp__specs">${specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
@@ -84,7 +85,7 @@ window.whenData(() => {
   const ld = document.createElement("script");
   ld.type = "application/ld+json";
   ld.textContent = JSON.stringify({
-    "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.short,
+    "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.description || p.short,
     image: (p.images || []).map((src) => new URL(src, location.href).href), brand: { "@type": "Brand", name: S.brand },
     offers: { "@type": "Offer", price: p.price, priceCurrency: "RUB", availability: "https://schema.org/InStock", url: location.href },
   });

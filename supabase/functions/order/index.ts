@@ -105,6 +105,8 @@ Deno.serve(async (req) => {
     // buyer's Telegram: from the mini app, or from "Log in with Telegram" on the website
     const appUser = await checkInitData(String(body?.initData ?? ""));
     const tgUser = appUser ?? await checkLogin(body?.login);
+    // every order belongs to a Telegram account: that is how the buyer sees its status, gets messages and points
+    if (!tgUser) throw new Bad("Войдите через Telegram, чтобы оформить заказ. Нет Telegram? Позвоните нам или напишите в WhatsApp.");
 
     // anti-spam: at most 3 orders from one number and 30 orders in total per 10 minutes
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();

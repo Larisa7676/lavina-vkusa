@@ -72,14 +72,26 @@ export async function checkInitData(initData: string, maxAgeSec = 86400) {
 
 // Checks the "Log in with Telegram" widget payload from the website; returns the Telegram user or null.
 // Signature rules differ from the mini app: secret = SHA-256(bot token). Logins stay valid for 30 days.
+// Also accepts our own session issued after login through the bot (signed with "sig" instead of "hash").
 export async function checkLogin(login: any, maxAgeSec = 30 * 86400) {
-  if (!login || typeof login !== "object" || !TOKEN || !login.hash) return null;
-  const check = Object.keys(login).filter((k) => k !== "hash" && login[k] != null).sort()
+  if (!login || typeof login !== "object" || !TOKEN || !(login.hash || login.sig)) return null;
+  const own = !!login.sig;
+  const check = Object.keys(login).filter((k) => k !== "hash" && k !== "sig" && login[k] != null).sort()
     .map((k) => `${k}=${login[k]}`).join("\n");
-  const secret = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(TOKEN)));
-  if (hex(await hmac(secret, check)) !== String(login.hash)) return null;
+  const secret = own ? await sessionKey() : new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(TOKEN)));
+  if (hex(await hmac(secret, check)) !== String(own ? login.sig : login.hash)) return null;
   if (Date.now() / 1000 - Number(login.auth_date || 0) > maxAgeSec) return null;
   return { id: Number(login.id), username: login.username ?? null, first_name: login.first_name ?? "", last_name: login.last_name ?? "" };
+}
+
+// Session for a buyer who logged in on the website through the bot (same fields as the Telegram widget)
+const sessionKey = async () => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(TOKEN + ":lavina-session")));
+export async function signSession(u: { id: number; first_name?: string; last_name?: string; username?: string | null }) {
+  const s: Record<string, string | number> = { id: u.id, first_name: u.first_name ?? "", auth_date: Math.floor(Date.now() / 1000) };
+  if (u.last_name) s.last_name = u.last_name;
+  if (u.username) s.username = u.username;
+  const check = Object.keys(s).sort().map((k) => `${k}=${s[k]}`).join("\n");
+  return { ...s, sig: hex(await hmac(await sessionKey(), check)) };
 }
 
 // Site addresses allowed to call our functions from the browser

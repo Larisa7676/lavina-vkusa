@@ -12,6 +12,7 @@
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const W = innerWidth, H = innerHeight, DPR = Math.min(2, devicePixelRatio || 1);
+  if (W < 200 || H < 300) return;                      // window not laid out yet (background tab, webview starting): skip
   const S = Math.min(W * 0.62, H * 0.34, 280);          // logo size, px
   const f = S / 190;                                    // everything was tuned at a 190 px logo
   const K = S / 775, RB = 300 * K, EC = [W / 2, H * 0.38];
@@ -19,7 +20,7 @@
   const box = document.createElement("div");
   box.setAttribute("aria-hidden", "true");
   box.style.cssText = "position:fixed;inset:0;z-index:9999;background:#FFF8EC;transition:opacity .35s ease;touch-action:none";
-  box.innerHTML = `<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+  box.innerHTML = `<canvas style="position:absolute;left:0;top:0;width:${W}px;height:${H}px"></canvas>
     <div style="position:absolute;left:0;right:0;top:${EC[1] + S * 0.62}px;text-align:center;opacity:0;font:800 ${Math.round(S * 0.165)}px Montserrat,sans-serif;color:#4B2416;letter-spacing:.01em;white-space:nowrap">ЛАВИНА ВКУСА</div>
     <div style="position:absolute;left:0;right:0;top:${EC[1] + S * 0.62 + S * 0.24}px;text-align:center;opacity:0;font:400 ${Math.round(S * 0.13)}px 'Marck Script',cursive;color:#D06A04">мастерская вкусных букетов</div>`;
   document.body.prepend(box);
@@ -171,8 +172,10 @@
     if (!t0) t0 = now;
     const T = (now - t0) / 1000;
     if (!hooked && window.DATA_READY) { hooked = true; window.DATA_READY.then(() => { dataOk = true; }, () => { dataOk = true; }); }
-    while (simT < T) { step(1 / 120, simT); simT += 1 / 120; }
-    render(T);
+    try {
+      while (simT < T) { step(1 / 120, simT); simT += 1 / 120; }
+      render(T);
+    } catch (e) { close(); return; }                   // never leave a broken splash over the site
     if (T > endAt && (dataOk || T > endAt + 2)) close();
     if (!gone) raf = requestAnimationFrame(frame);
   }

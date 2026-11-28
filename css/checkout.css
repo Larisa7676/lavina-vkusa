@@ -67,3 +67,8 @@
 .send-wa { margin-bottom: 10px; }
 .send-wa[hidden] { display: none; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pts-box { margin: 0 0 12px; }
+.pts-box[hidden] { display: none; }
+.pts { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--orange-soft); cursor: pointer; }
+.pts input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--orange); flex: none; }
+.pts small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }

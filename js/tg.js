@@ -95,6 +95,7 @@
     });
     window.addEventListener("cart:change", () => setTimeout(sync, 0));
     $("ways").addEventListener("change", () => setTimeout(sync, 0));
+    document.addEventListener("summary:change", () => setTimeout(sync, 0));   // points on/off change the total
     sync();
   }
 })();

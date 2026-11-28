@@ -5,6 +5,11 @@
 // window.DATA_SOURCE tells pages where the data came from: "db" | "cache" (fresh) | "stale" | "snapshot" | "none".
 (() => {
   const S = window.SITE;
+  // invite link ...?ref=<code>: remember it until the first order is sent
+  try {
+    const ref = new URLSearchParams(location.search).get("ref");
+    if (ref && /^[a-z0-9]{4,16}$/i.test(ref)) localStorage.setItem("lv_ref", ref.toLowerCase());
+  } catch (e) { /* private mode */ }
   const KEY = "lv_data_v1";
   const FRESH_MS = 10 * 60 * 1000;
   const TIMEOUT_MS = 4000;

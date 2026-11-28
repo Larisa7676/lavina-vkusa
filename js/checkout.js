@@ -60,11 +60,39 @@ window.whenData(() => {
     $("address-label").textContent = way === "cdek" ? "Адрес пункта СДЭК или ваш адрес *" : "Адрес доставки *";
   }
 
+  // points: known only for buyers identified by Telegram (mini app or "Войти через Telegram" on the site)
+  let pts = null, usePts = false;                   // pts = { balance, program }
+  const maxPts = () => (pts ? Math.min(pts.balance, Math.floor((window.Cart.subtotal() * pts.program.maxPayPercent) / 100)) : 0);
+  const ptsUsed = () => (usePts ? maxPts() : 0);
+
   function renderSummary() {
-    const sub = window.Cart.subtotal(), s = shipping();
-    const total = sub + (s || 0);
+    const sub = window.Cart.subtotal(), s = shipping(), used = ptsUsed();
+    const total = sub + (s || 0) - used;
+    const can = maxPts();
+    $("points").hidden = !can;
+    if (can) $("points").innerHTML = `<label class="pts"><input type="checkbox" id="use-points" ${usePts ? "checked" : ""}>
+      <span>Списать <b>${can}</b> ${plural(can)}<small>У вас ${pts.balance}. Баллами можно оплатить до ${pts.program.maxPayPercent}% товаров</small></span></label>`;
     $("summary").innerHTML = `<div><dt>Товары</dt><dd>${fmt(sub)}</dd></div><div><dt>Доставка</dt><dd>${shipText()}</dd></div>
+      ${used ? `<div><dt>Баллами</dt><dd>−${fmt(used)}</dd></div>` : ""}
       <div class="summary__total"><dt>Итого</dt><dd>${fmt(total)}${s === null ? " + СДЭК" : ""}</dd></div>`;
+    document.dispatchEvent(new CustomEvent("summary:change"));
+  }
+  const plural = (n) => (n % 10 === 1 && n % 100 !== 11 ? "балл" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "балла" : "баллов");
+  $("points").addEventListener("change", (e) => { if (e.target.id === "use-points") { usePts = e.target.checked; renderSummary(); } });
+
+  async function loadPoints() {
+    const W = await window.TG;
+    let login = null;
+    try { login = JSON.parse(localStorage.getItem("lv_tg_login")); } catch {}
+    if (!W && !login) return;
+    try {
+      const r = await fetch(`${S.supabaseUrl}/functions/v1/me`, {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: S.supabaseKey },
+        body: JSON.stringify({ lite: true, ...(W ? { initData: W.initData } : { login }) }),
+      });
+      const res = await r.json();
+      if (res.ok && res.points.program.enabled && res.points.balance > 0) { pts = res.points; if (window.Cart.count() && $("done").hidden) renderSummary(); }
+    } catch (e) { /* no points shown – ordering still works */ }
   }
 
   const renderAll = () => { if (!$("done").hidden) return; renderLines(); if (window.Cart.count()) { renderWays(); renderSummary(); } };
@@ -111,6 +139,8 @@ window.whenData(() => {
     $("count").textContent = "";
     document.querySelector(".page__head h1").textContent = "Спасибо!";
     $("order-id").textContent = order.code;
+    $("done-points").hidden = !order.points;
+    $("done-points").textContent = order.points ? `Списано ${order.points} ${plural(order.points)}, к оплате ${fmt(order.total)}.` : "";
     $("resend").href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(`Здравствуйте! Пишу по заказу ${order.code}`)}`;
     $("call").href = `tel:${S.phoneRaw}`;
     if (!$("call").querySelector("svg")) $("call").insertAdjacentHTML("afterbegin", I.phone);
@@ -128,6 +158,8 @@ window.whenData(() => {
       key: orderKey(),
       items: window.Cart.lines().map(({ product: p, qty }) => ({ id: p.id, qty })),
       delivery: way, customer,
+      points: ptsUsed(),
+      ref: (() => { try { return localStorage.getItem("lv_ref") || ""; } catch { return ""; } })(),
       initData: (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "",
       login: (() => { try { return JSON.parse(localStorage.getItem("lv_tg_login")); } catch { return null; } })(),   // "Войти через Telegram" on the site
     };
@@ -172,7 +204,7 @@ window.whenData(() => {
       });
       const res = await r.json().catch(() => ({}));
       if (!res.ok) throw Object.assign(new Error(res.error || "Не удалось отправить заказ. Попробуйте ещё раз или позвоните нам."), { server: r.status >= 500 || !res.error });
-      try { localStorage.setItem("lv_last_order", JSON.stringify({ code: res.code, at: Date.now() })); sessionStorage.removeItem("lv_order_key"); } catch {}
+      try { localStorage.setItem("lv_last_order", JSON.stringify({ code: res.code, at: Date.now() })); sessionStorage.removeItem("lv_order_key"); localStorage.removeItem("lv_ref"); } catch {}
       window.Cart.clear();
       showDone(res);
     } catch (e) {
@@ -194,4 +226,5 @@ window.whenData(() => {
   form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
 
   renderAll();
+  loadPoints();
 });

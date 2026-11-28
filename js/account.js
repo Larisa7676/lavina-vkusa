@@ -70,9 +70,37 @@ window.whenData(async () => {
       <header><b>${esc(o.code)}</b><span class="acc-st acc-st--${cls}">${label}</span></header>
       <p class="muted">${when} · ${WAY[o.delivery] || ""}${date ? ` · к ${date}` : ""}</p>
       <ul>${o.items.map((i) => `<li><span>${esc(i.name)} × ${i.qty}</span><b>${fmt(i.sum)}</b></li>`).join("")}</ul>
+      ${o.points_used ? `<p class="muted">Оплачено баллами: ${o.points_used}</p>` : ""}
       <footer><span>Итого: <b>${fmt(o.total)}</b>${o.shipping === null ? " + СДЭК" : ""}</span>
         ${can ? `<button class="btn btn--ghost btn--sm" type="button" data-repeat="${esc(o.code)}">Повторить</button>` : ""}</footer>
     </article>`;
+  }
+
+  const plural = (n) => (n % 10 === 1 && n % 100 !== 11 ? "балл" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "балла" : "баллов");
+  let invite = null;                                  // { site, bot, text } for the share / copy buttons
+
+  // balance, invite link and points history
+  function pointsBlock(p) {
+    const g = p.program;
+    if (!g.enabled && !p.balance) return "";
+    const site = new URL(`./?ref=${p.code}`, location.href).href;
+    const bot = `https://t.me/${S.bot}?start=ref_${p.code}`;
+    const disc = S.firstOrderDiscount;
+    invite = { site, bot, text: `Заказываю фруктовые букеты и пастилу в «${S.brand}» – попробуй${disc ? `, на первый заказ скидка ${disc}%` : ""}.` };
+    const when = (iso) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+    return `<section class="acc-points">
+      <div class="acc-bal"><span>Ваши баллы</span><b>${p.balance}</b>
+        <small>1 балл = 1 ₽ · можно оплатить до ${g.maxPayPercent}% товаров${g.expireDays ? ` · сгорают, если ${g.expireDays} дней не было заказов` : ""}</small></div>
+      ${g.enabled ? `<div class="acc-ref">
+        <h2>Пригласите друга</h2>
+        <p>${disc ? `Друг получит скидку ${disc}% на первый заказ, а вы` : "Вы получите"} <b>${g.refPercent}% от суммы его первого заказа баллами</b> (до ${g.refMax}), когда заказ будет выполнен.</p>
+        <div class="acc-link"><input readonly value="${esc(site)}" aria-label="Ваша ссылка"><button class="btn btn--ghost btn--sm" type="button" data-copy>Копировать</button></div>
+        <button class="btn btn--primary btn--block" type="button" data-share>Поделиться ссылкой</button>
+        <p class="muted acc-stat">Друзей с заказом: ${p.friends} · получено ${p.earned} ${plural(p.earned)}${p.pending ? ` · ждут выполнения: ${p.pending}` : ""}</p>
+      </div>` : ""}
+      ${p.history.length ? `<details class="acc-hist"><summary>История баллов</summary><ul>${p.history.map((h) =>
+        `<li><span>${esc(h.what)}${h.code ? ` · ${esc(h.code)}` : ""}<small>${when(h.at)}</small></span><b class="${h.amount > 0 ? "plus" : "minus"}">${h.amount > 0 ? "+" : "−"}${Math.abs(h.amount)}</b></li>`).join("")}</ul></details>` : ""}
+    </section>`;
   }
 
   let orders = [];
@@ -80,14 +108,16 @@ window.whenData(async () => {
     orders = res.orders;
     const name = res.user.first_name || (res.user.username ? "@" + res.user.username : "");
     who.innerHTML = name ? `${esc(name)}${W ? "" : ` · <button class="link" type="button" data-out>Выйти</button>`}` : "";
-    root.innerHTML = orders.length ? orders.map(card).join("") : `
+    root.innerHTML = (res.points ? pointsBlock(res.points) : "") + `<h2 class="acc-h">Заказы</h2>` + (orders.length ? orders.map(card).join("") : `
       <div class="empty"><img src="img/fruit.png" alt="" width="120"><h2>Заказов пока нет</h2>
         <p class="muted">Когда вы оформите заказ${W ? " в этом магазине" : ", войдя через Telegram"}, он появится здесь вместе со статусом.</p>
-        <a class="btn btn--primary" href="catalog.html">Выбрать подарок</a></div>`;
+        <a class="btn btn--primary" href="catalog.html">Выбрать подарок</a></div>`);
   }
 
   // "Повторить": put the same items into the cart (only those still on sale) and go to checkout
   document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-copy]")) { copy(invite.site); return; }
+    if (e.target.closest("[data-share]")) { share(); return; }
     if (e.target.closest("[data-out]")) { try { localStorage.removeItem(LOGIN_KEY); } catch {} loginScreen(); return; }
     const b = e.target.closest("[data-repeat]");
     if (!b) return;
@@ -97,6 +127,17 @@ window.whenData(async () => {
     if (ok.length < o.items.length) window.toast("Часть товаров уже не продаётся – добавили остальные");
     setTimeout(() => { location.href = "cart.html"; }, ok.length < o.items.length ? 1200 : 0);
   });
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); window.toast("Ссылка скопирована"); }
+    catch { const i = root.querySelector(".acc-link input"); i.select(); window.toast("Выделили ссылку – скопируйте её"); }
+  }
+  async function share() {
+    const tgShare = `https://t.me/share/url?url=${encodeURIComponent(invite.site)}&text=${encodeURIComponent(invite.text + "\nИли сразу в Telegram: " + invite.bot)}`;
+    if (W) { W.openTelegramLink(tgShare); return; }                  // mini app: pick a chat in Telegram
+    if (navigator.share) { try { await navigator.share({ text: invite.text, url: invite.site }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    copy(invite.site);
+  }
 
   load();
 });

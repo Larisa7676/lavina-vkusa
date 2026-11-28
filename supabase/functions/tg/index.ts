@@ -1,6 +1,7 @@
 // Telegram bot webhook: /start with the shop button, linking admin chats for order notifications.
 // POST ?action=setup (with the SETUP_KEY secret) registers the webhook, menu button and descriptions.
 import { ADMIN_URL, db, h, SHOP_URL, tg, webhookSecret } from "../_shared/tg.ts";
+import { byCode, ensureCustomer, isFirstOrder, loyalty } from "../_shared/points.ts";
 
 const SHOP_BUTTON = { inline_keyboard: [[{ text: "🍊 Открыть магазин", web_app: { url: SHOP_URL } }]] };
 
@@ -26,10 +27,25 @@ async function onMessage(msg: Record<string, any>) {
     return;
   }
 
+  // invite link t.me/<bot>?start=ref_<code>: remember who invited this person (new buyers only)
+  const ref = text.match(/^\/start\s+ref_([a-z0-9]{4,16})$/i);
+  let invited = false;
+  if (ref && msg.from?.id) {
+    const l = await loyalty();
+    const me = await ensureCustomer({ id: msg.from.id, first_name: msg.from.first_name, username: msg.from.username });
+    const owner = await byCode(ref[1]);
+    if (l.enabled && owner && owner !== me.tg_id && !me.referred_by && (await isFirstOrder("-", me.tg_id))) {
+      await db.from("customers").update({ referred_by: owner }).eq("tg_id", me.tg_id);
+      invited = true;
+    }
+  }
+
   if (text.startsWith("/start")) {
+    const { data: st } = invited ? await db.from("settings").select("data").eq("id", 1).single() : { data: null };
+    const disc = st?.data?.firstOrderDiscount;
     await tg("sendMessage", {
       chat_id: chat, parse_mode: "HTML", reply_markup: SHOP_BUTTON,
-      text: `Здравствуйте${name ? ", " + h(name) : ""}! 🍊\n\n<b>Лавина вкуса</b> – мастерская вкусных букетов.\nФруктовые букеты, букеты из сухофруктов, пастила и подарочные наборы.\n\nНажмите «Открыть магазин», выберите подарок и оформите заказ прямо здесь.`,
+      text: `Здравствуйте${name ? ", " + h(name) : ""}! 🍊\n\n<b>Лавина вкуса</b> – мастерская вкусных букетов.\nФруктовые букеты, букеты из сухофруктов, пастила и подарочные наборы.\n\nНажмите «Открыть магазин», выберите подарок и оформите заказ прямо здесь.${invited ? `\n\n🎁 Вас пригласил друг${disc ? `: на первый заказ скидка ${disc}%, мы учтём её при подтверждении` : ""}.` : ""}`,
     });
     return;
   }

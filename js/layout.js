@@ -1,4 +1,8 @@
 // Общие части всех страниц: бегущая строка, шапка, меню, нижняя панель, подвал.
+// "@name", "name", "t.me/name" or a full link -> one clean form (also used on the contacts page)
+window.tgName = (v) => String(v || "").trim().replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+window.vkUrl = (v) => { v = String(v || "").trim(); if (!v) return ""; if (/^https?:\/\//i.test(v)) return v; if (/^(m\.)?vk\.(com|ru)\//i.test(v)) return "https://" + v; return "https://vk.com/" + v.replace(/^@/, ""); };
+
 window.whenData(() => {
   const S = window.SITE, I = window.ICONS;
   let page = document.body.dataset.page || "";
@@ -72,8 +76,8 @@ window.whenData(() => {
         <div><h3>Связаться</h3>
           <a href="tel:${S.phoneRaw}">${S.phone}</a>
           <a href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener">WhatsApp</a>
-          ${S.telegram ? `<a href="https://t.me/${S.telegram}" target="_blank" rel="noopener">Telegram</a>` : ""}
-          ${S.vk ? `<a href="${S.vk}" target="_blank" rel="noopener">ВКонтакте</a>` : ""}
+          ${window.tgName(S.telegram) ? `<a href="https://t.me/${window.tgName(S.telegram)}" target="_blank" rel="noopener">Telegram</a>` : ""}
+          ${S.vk ? `<a href="${window.vkUrl(S.vk)}" target="_blank" rel="noopener">ВКонтакте</a>` : ""}
           <span class="muted">${S.hours}</span>
           ${S.address ? `<span class="muted">${S.address}</span>` : ""}
         </div>
@@ -81,7 +85,15 @@ window.whenData(() => {
       <div class="container footer__bottom muted">© ${year} ${S.brand}. ${S.tagline}</div>
     </footer>`;
 
-  document.body.insertAdjacentHTML("afterbegin", header);
+  // database and its daily copy are both unreachable: say so and give a way to order anyway
+  const offline = window.DATA_SOURCE === "none" ? `
+    <div class="offline" role="alert"><div class="container">
+      <p><b>Каталог сейчас не загрузился.</b> Проверьте интернет и обновите страницу или закажите напрямую:</p>
+      <div class="offline__btns">
+        <a class="btn btn--primary btn--sm" href="tel:${S.phoneRaw}">${I.phone} Позвонить</a>
+        <a class="btn btn--ghost btn--sm" href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener">${I.whatsapp} WhatsApp</a>
+      </div></div></div>` : "";
+  document.body.insertAdjacentHTML("afterbegin", header + offline);
   document.body.insertAdjacentHTML("beforeend", footer + tabbar);
 
   const drawer = document.querySelector("[data-drawer]");
@@ -96,6 +108,8 @@ window.whenData(() => {
     document.querySelectorAll(".cart-count").forEach((el) => { el.textContent = n; el.hidden = n === 0; });
   };
   window.addEventListener("cart:change", renderCount);
+  const fresh = ["db", "cache"].includes(window.DATA_SOURCE) && window.PRODUCTS.length;
+  const removed = fresh ? window.Cart.prune() : 0;
   renderCount();
 
   document.querySelectorAll("[data-icon]").forEach((el) => {
@@ -117,4 +131,5 @@ window.whenData(() => {
   }, { rootMargin: "0px 0px -8% 0px" });
   window.observeReveal = (root = document) => root.querySelectorAll(".reveal:not(.is-visible)").forEach((el) => io ? io.observe(el) : el.classList.add("is-visible"));
   window.observeReveal();
+  if (removed) setTimeout(() => window.toast("Часть товаров закончилась – мы убрали их из корзины"), 400);
 });

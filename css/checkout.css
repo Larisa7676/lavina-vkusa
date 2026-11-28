@@ -64,3 +64,6 @@
   .way { flex-direction: column; align-items: flex-start; }
 }
 .form-err { color: var(--sale); font-weight: 600; font-size: 14px; margin: 0 0 10px; text-align: center; }
+.send-wa { margin-bottom: 10px; }
+.send-wa[hidden] { display: none; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

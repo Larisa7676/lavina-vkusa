@@ -1,0 +1,452 @@
+{
+ "products": [
+  {
+   "id": "strawberry-love",
+   "cat": "bouquets",
+   "name": "Букет «Клубника в шоколаде»",
+   "short": "21 ягода в бельгийском шоколаде",
+   "description": "",
+   "price": 4500,
+   "old_price": null,
+   "badges": [
+    "hit"
+   ],
+   "occasions": [
+    "love",
+    "march8",
+    "birthday"
+   ],
+   "weight": "≈ 1,2 кг",
+   "size": "40 × 30 см",
+   "inside": [
+    "21 клубника",
+    "Бельгийский шоколад",
+    "Декор из кокосовой стружки",
+    "Фетровая упаковка"
+   ],
+   "images": []
+  },
+  {
+   "id": "tropic",
+   "cat": "bouquets",
+   "name": "Букет «Тропики»",
+   "short": "Ананас, манго, маракуйя и физалис",
+   "description": "",
+   "price": 5900,
+   "old_price": 6900,
+   "badges": [
+    "sale"
+   ],
+   "occasions": [
+    "birthday",
+    "love"
+   ],
+   "weight": "≈ 3 кг",
+   "size": "55 × 40 см",
+   "inside": [
+    "Ананас",
+    "Манго",
+    "Маракуйя",
+    "Физалис",
+    "Голубика",
+    "Эвкалипт"
+   ],
+   "images": []
+  },
+  {
+   "id": "mini-joy",
+   "cat": "bouquets",
+   "name": "Мини-букет «Радость»",
+   "short": "Компактный букет для приятного повода",
+   "description": "",
+   "price": 1900,
+   "old_price": null,
+   "badges": [
+    "new"
+   ],
+   "occasions": [
+    "kids",
+    "colleagues",
+    "justbecause"
+   ],
+   "weight": "≈ 0,8 кг",
+   "size": "30 × 20 см",
+   "inside": [
+    "Мандарины",
+    "Клубника",
+    "Виноград",
+    "Маршмеллоу"
+   ],
+   "images": []
+  },
+  {
+   "id": "east",
+   "cat": "dried-bouquets",
+   "name": "Букет «Восточный»",
+   "short": "Финики, курага, инжир и миндаль",
+   "description": "",
+   "price": 3200,
+   "old_price": null,
+   "badges": [
+    "hit"
+   ],
+   "occasions": [
+    "colleagues",
+    "birthday"
+   ],
+   "weight": "≈ 900 г",
+   "size": "40 × 30 см",
+   "inside": [
+    "Финики",
+    "Курага",
+    "Инжир",
+    "Миндаль",
+    "Грецкий орех",
+    "Сушёный апельсин"
+   ],
+   "images": []
+  },
+  {
+   "id": "for-him",
+   "cat": "dried-bouquets",
+   "name": "Букет «Для него»",
+   "short": "Орехи, вяленое мясо и сухофрукты",
+   "description": "",
+   "price": 4200,
+   "old_price": null,
+   "badges": [
+    "new"
+   ],
+   "occasions": [
+    "love",
+    "birthday",
+    "colleagues"
+   ],
+   "weight": "≈ 1,1 кг",
+   "size": "45 × 30 см",
+   "inside": [
+    "Кешью",
+    "Фундук",
+    "Вяленое мясо",
+    "Чернослив",
+    "Пекан",
+    "Шишки и хлопок для декора"
+   ],
+   "images": []
+  },
+  {
+   "id": "golden",
+   "cat": "dried-bouquets",
+   "name": "Букет «Золотая осень»",
+   "short": "Сушёные цитрусы, яблоки и орехи",
+   "description": "",
+   "price": 2700,
+   "old_price": 3100,
+   "badges": [
+    "sale"
+   ],
+   "occasions": [
+    "colleagues",
+    "justbecause"
+   ],
+   "weight": "≈ 700 г",
+   "size": "35 × 25 см",
+   "inside": [
+    "Чипсы из апельсина",
+    "Яблочные чипсы",
+    "Курага",
+    "Миндаль",
+    "Корица"
+   ],
+   "images": []
+  },
+  {
+   "id": "pastila-12",
+   "cat": "sets",
+   "name": "Набор «12 вкусов пастилы»",
+   "short": "Ассорти в подарочной коробке",
+   "description": "",
+   "price": 1900,
+   "old_price": null,
+   "badges": [
+    "hit"
+   ],
+   "occasions": [
+    "birthday",
+    "colleagues",
+    "kids"
+   ],
+   "weight": "600 г",
+   "size": "Коробка 25 × 25 см",
+   "inside": [
+    "Яблоко",
+    "Груша",
+    "Слива",
+    "Вишня",
+    "Клубника",
+    "Смородина",
+    "Абрикос",
+    "Айва",
+    "Банан",
+    "Манго",
+    "Черника",
+    "Клюква"
+   ],
+   "images": []
+  },
+  {
+   "id": "health-box",
+   "cat": "sets",
+   "name": "Набор «Здоровье»",
+   "short": "Пастила, сухофрукты и орехи без сахара",
+   "description": "",
+   "price": 2600,
+   "old_price": null,
+   "badges": [
+    "new"
+   ],
+   "occasions": [
+    "colleagues",
+    "justbecause"
+   ],
+   "weight": "900 г",
+   "size": "Коробка 30 × 20 см",
+   "inside": [
+    "Пастила 6 видов",
+    "Курага",
+    "Чернослив",
+    "Миндаль",
+    "Кешью",
+    "Открытка с пожеланием"
+   ],
+   "images": []
+  },
+  {
+   "id": "kids-box",
+   "cat": "sets",
+   "name": "Набор «Сладкое детство»",
+   "short": "Фруктовые конфеты и пастила для детей",
+   "description": "",
+   "price": 1500,
+   "old_price": 1800,
+   "badges": [
+    "sale"
+   ],
+   "occasions": [
+    "kids"
+   ],
+   "weight": "500 г",
+   "size": "Коробка 20 × 20 см",
+   "inside": [
+    "Фруктовые конфеты",
+    "Пастила-рулетики",
+    "Яблочные чипсы",
+    "Мармелад без сахара"
+   ],
+   "images": []
+  },
+  {
+   "id": "apple",
+   "cat": "pastila",
+   "name": "Пастила яблочная",
+   "short": "Без сахара, 100% антоновка",
+   "description": "",
+   "price": 290,
+   "old_price": null,
+   "badges": [
+    "hit"
+   ],
+   "occasions": [
+    "justbecause"
+   ],
+   "weight": "100 г",
+   "size": "",
+   "inside": [
+    "Яблоко антоновка"
+   ],
+   "images": []
+  },
+  {
+   "id": "berry-mix",
+   "cat": "pastila",
+   "name": "Пастила «Ягодное ассорти»",
+   "short": "Вишня, смородина, клюква",
+   "description": "",
+   "price": 350,
+   "old_price": null,
+   "badges": [],
+   "occasions": [
+    "justbecause"
+   ],
+   "weight": "100 г",
+   "size": "",
+   "inside": [
+    "Яблоко",
+    "Вишня",
+    "Смородина",
+    "Клюква"
+   ],
+   "images": []
+  },
+  {
+   "id": "rolls",
+   "cat": "pastila",
+   "name": "Пастила-рулетики",
+   "short": "Ассорти из 8 вкусов",
+   "description": "",
+   "price": 590,
+   "old_price": null,
+   "badges": [
+    "new"
+   ],
+   "occasions": [
+    "kids",
+    "justbecause"
+   ],
+   "weight": "200 г",
+   "size": "",
+   "inside": [
+    "8 видов фруктовых рулетиков"
+   ],
+   "images": []
+  },
+  {
+   "id": "apricot",
+   "cat": "dried",
+   "name": "Курага отборная",
+   "short": "Крупная, без обработки",
+   "description": "",
+   "price": 450,
+   "old_price": null,
+   "badges": [],
+   "occasions": [
+    "justbecause"
+   ],
+   "weight": "300 г",
+   "size": "",
+   "inside": [
+    "Курага"
+   ],
+   "images": []
+  },
+  {
+   "id": "nut-mix",
+   "cat": "dried",
+   "name": "Ореховый микс",
+   "short": "Миндаль, кешью, фундук, пекан",
+   "description": "",
+   "price": 790,
+   "old_price": null,
+   "badges": [
+    "hit"
+   ],
+   "occasions": [
+    "justbecause",
+    "colleagues"
+   ],
+   "weight": "300 г",
+   "size": "",
+   "inside": [
+    "Миндаль",
+    "Кешью",
+    "Фундук",
+    "Пекан"
+   ],
+   "images": []
+  }
+ ],
+ "categories": [
+  {
+   "id": "bouquets",
+   "name": "Фруктовые букеты",
+   "short": "Фруктовые букеты",
+   "tint": "orange"
+  },
+  {
+   "id": "dried-bouquets",
+   "name": "Букеты из сухофруктов",
+   "short": "Из сухофруктов",
+   "tint": "gold"
+  },
+  {
+   "id": "sets",
+   "name": "Подарочные наборы",
+   "short": "Наборы",
+   "tint": "lime"
+  },
+  {
+   "id": "pastila",
+   "name": "Натуральная пастила",
+   "short": "Пастила",
+   "tint": "berry"
+  },
+  {
+   "id": "dried",
+   "name": "Сухофрукты и орехи",
+   "short": "Сухофрукты",
+   "tint": "nut"
+  }
+ ],
+ "occasions": [
+  {
+   "id": "birthday",
+   "name": "День рождения"
+  },
+  {
+   "id": "love",
+   "name": "Любимым"
+  },
+  {
+   "id": "march8",
+   "name": "8 Марта"
+  },
+  {
+   "id": "kids",
+   "name": "Детям"
+  },
+  {
+   "id": "colleagues",
+   "name": "Коллегам"
+  },
+  {
+   "id": "justbecause",
+   "name": "Просто так"
+  }
+ ],
+ "settings": {
+  "vk": "",
+  "city": "",
+  "hours": "Ежедневно с 9:00 до 21:00",
+  "phone": "+7 988 338-99-76",
+  "address": "",
+  "delivery": {
+   "cdek": {
+    "time": "2–7 дней, стоимость по тарифу СДЭК",
+    "price": null,
+    "title": "СДЭК по России"
+   },
+   "pickup": {
+    "time": "в удобное время по договорённости",
+    "price": 0,
+    "title": "Самовывоз"
+   },
+   "courier": {
+    "time": "в день заказа или к нужному часу",
+    "price": 300,
+    "title": "Курьер по городу",
+    "freeFrom": 3000
+   }
+  },
+  "phoneRaw": "+79883389976",
+  "promoBar": [
+   "Скидка 10% на первый заказ",
+   "Доставка по городу в день заказа",
+   "Отправляем СДЭК по всей России",
+   "Собираем букеты к нужному часу"
+  ],
+  "telegram": "",
+  "whatsapp": "79883389976",
+  "instagram": "",
+  "firstOrderDiscount": 10
+ }
+}

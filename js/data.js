@@ -1,6 +1,8 @@
 // Loads products, categories, occasions and settings from Supabase.
 // Fresh cache (< 10 min) is used at once and refreshed in the background;
-// otherwise the page waits for the database (up to 4 s) and falls back to the cache or built-in defaults.
+// otherwise the page waits for the database (up to 4 s), then falls back to the browser cache,
+// then to data/catalog.json (a daily snapshot kept in the site itself), and only then to nothing.
+// window.DATA_SOURCE tells pages where the data came from: "db" | "cache" (fresh) | "stale" | "snapshot" | "none".
 (() => {
   const S = window.SITE;
   const KEY = "lv_data_v1";
@@ -47,19 +49,33 @@
   }
 
   const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
+  const source = (s) => { window.DATA_SOURCE = s; };
+
+  async function snapshot() {
+    const r = await Promise.race([fetch("data/catalog.json", { cache: "no-cache" }), timeout(4000)]);
+    if (!r.ok) throw new Error("snapshot " + r.status);
+    const d = await r.json();
+    return { ...d, products: d.products.map(mapProduct) };
+  }
   const cache = readCache();
   let ready;
 
   if (!S.supabaseUrl) {
+    source("none");
     ready = Promise.resolve();
   } else if (cache && Date.now() - cache.at < FRESH_MS) {
-    apply(cache);
+    apply(cache); source("cache");
     fetchAll().catch(() => {});                 // refresh for the next page view
     ready = Promise.resolve();
   } else {
     ready = Promise.race([fetchAll(), timeout(TIMEOUT_MS)])
-      .then(apply)
-      .catch((e) => { console.warn("Данные из базы не загрузились:", e.message); apply(cache); });
+      .then((d) => { apply(d); source("db"); })
+      .catch(async (e) => {
+        console.warn("Данные из базы не загрузились:", e.message);
+        if (cache) { apply(cache); source("stale"); return; }
+        try { apply(await snapshot()); source("snapshot"); }
+        catch (e2) { console.warn("Резервный каталог не загрузился:", e2.message); source("none"); }
+      });
   }
 
   window.DATA_READY = ready;

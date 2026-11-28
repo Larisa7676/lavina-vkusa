@@ -22,6 +22,11 @@ window.whenData(() => {
   function renderLines() {
     const lines = window.Cart.lines();
     $("empty").hidden = lines.length > 0;
+    if (!lines.length && window.DATA_SOURCE === "none" && window.Cart.items().length) {
+      $("empty").querySelector("h2").textContent = "Товары из корзины не загрузились";
+      $("empty").querySelector("p").textContent = "Нет связи с каталогом. Обновите страницу чуть позже или позвоните нам – оформим заказ по телефону.";
+      $("empty").querySelector("a").outerHTML = `<a class="btn btn--primary" href="tel:${S.phoneRaw}">${I.phone} Позвонить</a>`;
+    }
     $("checkout").hidden = lines.length === 0;
     $("count").textContent = lines.length ? `${window.Cart.count()} шт.` : "";
     $("lines").innerHTML = lines.map(({ product: p, qty }) => {
@@ -77,6 +82,7 @@ window.whenData(() => {
 
   function setError(id, msg) {
     const input = $(id), field = input.closest(".field");
+    if (!field) return;
     field.classList.toggle("has-error", !!msg);
     input.setAttribute("aria-invalid", msg ? "true" : "false");
     let err = field.querySelector(".field__err");
@@ -117,19 +123,46 @@ window.whenData(() => {
     ["name", "phone", "recipient", "city", "address", "date", "time", "card", "comment"].forEach((k) => {
       if (!$(k).closest("[hidden]")) customer[k] = $(k).value.trim();
     });
+    customer.website = $("website").value;     // hidden from people, bots fill it in
     return {
+      key: orderKey(),
       items: window.Cart.lines().map(({ product: p, qty }) => ({ id: p.id, qty })),
       delivery: way, customer,
       initData: (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "",
     };
   }
 
+  // one key per checkout: if the answer gets lost and the buyer taps again, the server returns the same order
+  function orderKey() {
+    try {
+      let k = sessionStorage.getItem("lv_order_key");
+      if (!k) { k = "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sessionStorage.setItem("lv_order_key", k); }
+      return k;
+    } catch { return "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  }
+
+  // the same order as plain text – sent through WhatsApp when our server is unreachable
+  function orderText() {
+    const sub = window.Cart.subtotal(), s = shipping(), v = (id) => $(id).value.trim();
+    const rows = ["Здравствуйте! Хочу оформить заказ:", "",
+      ...window.Cart.lines().map(({ product: p, qty }) => `• ${p.name} × ${qty} = ${fmt(p.price * qty)}`), "",
+      `Товары: ${fmt(sub)}`, `Доставка (${D[way].title}): ${shipText()}`, `Итого: ${fmt(sub + (s || 0))}${s === null ? " + СДЭК" : ""}`, "",
+      `Имя: ${v("name")}`, `Телефон: ${v("phone")}`];
+    [["recipient", "Получатель"], ["city", "Город"], ["address", "Адрес"], ["date", "Дата"], ["time", "Время"], ["card", "Открытка"], ["comment", "Комментарий"]].forEach(([k, label]) => {
+      if ($(k).closest("[hidden]")) return;
+      let val = v(k);
+      if (k === "date" && val) val = val.split("-").reverse().join(".");
+      if (val) rows.push(`${label}: ${val}`);
+    });
+    return rows.join("\n");
+  }
+
   let sending = false;
   async function send() {
     if (sending || !validate()) return;
     sending = true;
-    const btn = $("submit"), err = $("send-err");
-    err.hidden = true;
+    const btn = $("submit"), err = $("send-err"), wa = $("send-wa");
+    err.hidden = true; wa.hidden = true;
     btn.disabled = true; btn.textContent = "Отправляю…";
     document.dispatchEvent(new CustomEvent("order:sending", { detail: true }));
     try {
@@ -137,13 +170,18 @@ window.whenData(() => {
         method: "POST", headers: { "Content-Type": "application/json", apikey: S.supabaseKey }, body: JSON.stringify(payload()),
       });
       const res = await r.json().catch(() => ({}));
-      if (!res.ok) throw new Error(res.error || "Не удалось отправить заказ. Попробуйте ещё раз или позвоните нам.");
-      try { localStorage.setItem("lv_last_order", JSON.stringify({ code: res.code, at: Date.now() })); } catch {}
+      if (!res.ok) throw Object.assign(new Error(res.error || "Не удалось отправить заказ. Попробуйте ещё раз или позвоните нам."), { server: r.status >= 500 || !res.error });
+      try { localStorage.setItem("lv_last_order", JSON.stringify({ code: res.code, at: Date.now() })); sessionStorage.removeItem("lv_order_key"); } catch {}
       window.Cart.clear();
       showDone(res);
     } catch (e) {
-      err.textContent = e.message.includes("fetch") ? "Нет связи с интернетом. Проверьте подключение и попробуйте ещё раз." : e.message;
+      const network = e.name === "TypeError";    // fetch itself failed: no internet or our server is unreachable
+      err.textContent = network ? "Не получилось связаться с сервером. Попробуйте ещё раз или отправьте заказ нам в WhatsApp – всё уже заполнено." : e.message;
       err.hidden = false;
+      if (network || e.server) {
+        wa.href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(orderText())}`;
+        wa.hidden = false;
+      }
     } finally {
       sending = false;
       btn.disabled = false; btn.textContent = "Отправить заказ";

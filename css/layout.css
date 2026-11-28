@@ -65,3 +65,9 @@ body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
 .is-tg .footer { display: none; }
 .is-tg #submit { display: none; }
 .tg-phone { justify-self: start; margin-top: 2px; }
+
+/* database unreachable */
+.offline { background: var(--orange-soft); border-bottom: 1px solid var(--line); padding: 12px 0; font-size: 14px; }
+.offline p { margin: 0 0 10px; }
+.offline__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.offline .btn svg { width: 18px; height: 18px; }

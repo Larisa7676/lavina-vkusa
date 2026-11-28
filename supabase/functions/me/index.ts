@@ -25,11 +25,11 @@ Deno.serve(async (req) => {
     const [ordersRes, historyRes, pendingRes] = await Promise.all([
       db.from("orders").select("code, status, created_at, items, subtotal, shipping, total, delivery, customer, points_used")
         .eq("tg_user->>id", String(user.id)).order("created_at", { ascending: false }).limit(100),
-      db.from("points").select("amount, kind, order_code, created_at").eq("tg_id", user.id).order("created_at", { ascending: false }).limit(50),
+      db.from("points").select("amount, kind, order_code, note, created_at").eq("tg_id", user.id).order("created_at", { ascending: false }).limit(50),
       db.from("orders").select("id", { count: "exact", head: true }).eq("referrer", user.id).in("status", ["new", "work"]),
     ]);
     if (ordersRes.error) throw ordersRes.error;
-    const history = (historyRes.data ?? []).map((p) => ({ amount: p.amount, what: (KIND as any)[p.kind] || p.kind, code: p.order_code, at: p.created_at }));
+    const history = (historyRes.data ?? []).map((p) => ({ amount: p.amount, what: p.kind === "manual" && p.note ? p.note[0].toUpperCase() + p.note.slice(1) : (KIND as any)[p.kind] || p.kind, code: p.order_code, at: p.created_at }));
     const invited = history.filter((h) => h.what === KIND.referral);
 
     // only what the buyer needs to see; the admin's private note never leaves the database

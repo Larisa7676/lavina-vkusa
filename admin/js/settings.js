@@ -13,7 +13,7 @@ window.AdmSettings = (() => {
     const { data: rows, error } = await sb.from("settings").select("data").eq("id", 1);
     if (error) { toast("Не удалось загрузить настройки", true); return; }
     data = (rows[0] && rows[0].data) || {};
-    const d = data.delivery || {}, c = d.courier || {};
+    const d = data.delivery || {}, c = d.courier || {}, L = data.loyalty || {};
     app.innerHTML = `
       <form class="ed" data-set novalidate>
         <h1>Настройки сайта</h1>
@@ -36,6 +36,18 @@ window.AdmSettings = (() => {
             ${inp("courier_free", "Бесплатно от, ₽", c.freeFrom, 'type="number" inputmode="numeric" min="0"')}
           </div>
           ${inp("discount", "Скидка на первый заказ, %", data.firstOrderDiscount, 'type="number" inputmode="numeric" min="0" max="50"')}
+        </section>
+        <section class="f-group"><h2>Баллы и приглашения</h2>
+          <label class="sw">Программа включена<input type="checkbox" name="l_on" ${L.enabled !== false ? "checked" : ""}></label>
+          <div class="f-row">
+            ${inp("l_ref", "Пригласившему, % от 1-го заказа друга", L.refPercent ?? 10, 'type="number" inputmode="numeric" min="0" max="50"')}
+            ${inp("l_max", "Но не больше, баллов", L.refMax ?? 500, 'type="number" inputmode="numeric" min="0"')}
+          </div>
+          <div class="f-row">
+            ${inp("l_pay", "Баллами можно оплатить до, % товаров", L.maxPayPercent ?? 30, 'type="number" inputmode="numeric" min="0" max="100"')}
+            ${inp("l_exp", "Сгорают без заказов через, дней", L.expireDays ?? 180, 'type="number" inputmode="numeric" min="0"')}
+          </div>
+          <p class="muted">1 балл = 1 ₽. Баллы приходят пригласившему, только когда первый заказ друга отмечен «Выполнен». Если заказ отменить, списанные баллы вернутся покупателю.</p>
         </section>
         <div class="adm-bar"><button type="submit" class="btn btn--primary">Сохранить</button></div>
       </form>
@@ -74,6 +86,7 @@ window.AdmSettings = (() => {
       telegram: tgName(f.telegram), vk: vkUrl(f.vk), city: f.city.trim(), address: f.address.trim(), hours: f.hours.trim(),
       promoBar: f.promoBar.split("\n").map((s) => s.trim()).filter(Boolean),
       firstOrderDiscount: num(f.discount) ?? 0,
+      loyalty: { enabled: form.l_on.checked, refPercent: num(f.l_ref) ?? 0, refMax: num(f.l_max) ?? 0, maxPayPercent: Math.min(100, num(f.l_pay) ?? 0), expireDays: num(f.l_exp) ?? 0 },
       delivery: { ...(data.delivery || {}), courier: { ...((data.delivery || {}).courier || {}), price: num(f.courier_price) ?? 0, freeFrom: num(f.courier_free) } },
     };
     const { error } = await sb.from("settings").update({ data: next }).eq("id", 1);

@@ -5,7 +5,7 @@ window.AdmOrders = (() => {
   const ST = { new: "Новый", work: "В работе", done: "Выполнен", cancel: "Отменён" };
   const WAY = { courier: "Курьер", pickup: "Самовывоз", cdek: "СДЭК" };
   const LABELS = { recipient: "Получатель", city: "Город", address: "Адрес", date: "Дата", time: "Время", card: "Открытка", comment: "Комментарий" };
-  const state = { items: [], filter: "active", chats: [] };
+  const state = { items: [], filter: "active", chats: [], people: {}, balances: {} };   // people: Telegram buyers / inviters by id
   const LIMIT = 300;
   const rub = (n) => (n ?? 0).toLocaleString("ru-RU") + " ₽";
   const when = (iso) => new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -18,6 +18,17 @@ window.AdmOrders = (() => {
     if (o.error) { if (!quiet) toast("Не удалось загрузить заказы", true); return; }
     state.items = o.data;
     state.chats = c.data || [];
+    // names of inviters and balances of Telegram buyers (for the loyalty lines in the cards)
+    const ids = [...new Set(o.data.flatMap((x) => [x.referrer, x.tg_user && x.tg_user.id]).filter(Boolean))];
+    if (ids.length) {
+      const [cu, pt] = await Promise.all([
+        sb.from("customers").select("tg_id, first_name, username").in("tg_id", ids),
+        sb.from("points").select("tg_id, amount").in("tg_id", ids),
+      ]);
+      state.people = Object.fromEntries((cu.data || []).map((x) => [x.tg_id, x]));
+      state.balances = {};
+      (pt.data || []).forEach((x) => { state.balances[x.tg_id] = (state.balances[x.tg_id] || 0) + x.amount; });
+    }
     window.AdmApp && window.AdmApp.badge(state.items.filter((x) => x.status === "new").length);
   }
 
@@ -25,6 +36,7 @@ window.AdmOrders = (() => {
     const c = o.customer || {};
     const extra = Object.entries(LABELS).filter(([k]) => c[k]).map(([k, l]) =>
       `<div><dt>${l}</dt><dd>${esc(k === "date" ? c[k].split("-").reverse().join(".") : c[k])}</dd></div>`).join("");
+    const buyer = o.tg_user && o.tg_user.id;
     const tg = o.tg_user ? (o.tg_user.username
       ? `<a href="https://t.me/${esc(o.tg_user.username)}" target="_blank" rel="noopener">@${esc(o.tg_user.username)}</a>`
       : esc(o.tg_user.first_name || "покупатель")) : "";
@@ -40,6 +52,9 @@ window.AdmOrders = (() => {
           <div><dt>Телефон</dt><dd><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></dd></div>
           ${tg ? `<div><dt>Telegram</dt><dd>${tg}</dd></div>` : ""}
           <div><dt>Доставка</dt><dd>${o.shipping === null ? "по тарифу СДЭК" : o.shipping ? rub(o.shipping) : "бесплатно"}</dd></div>
+          ${o.points_used ? `<div><dt>Баллами</dt><dd>−${rub(o.points_used)} (товары ${rub(o.subtotal)})</dd></div>` : ""}
+          ${o.referrer ? `<div><dt>Пригласил</dt><dd>${esc(who(o.referrer))}${o.status === "done" ? " · баллы начислены" : " · получит баллы, когда заказ будет выполнен"}</dd></div>` : ""}
+          ${buyer && state.people[buyer] ? `<div><dt>Баллы покупателя</dt><dd>${Math.max(0, state.balances[buyer] || 0)} <button type="button" class="link" data-points="${buyer}">Изменить</button></dd></div>` : ""}
           ${extra}
         </dl>
         <div class="picks or__set">${Object.entries(ST).map(([k, l]) =>
@@ -48,6 +63,8 @@ window.AdmOrders = (() => {
       </div>
     </details>`;
   }
+
+  const who = (id) => { const p = state.people[id]; return p ? (p.username ? "@" + p.username : p.first_name || "покупатель") : "покупатель"; };
 
   function tgBlock() {
     const list = state.chats.map((c) => `<li>${esc(c.name || "Чат " + c.chat_id)}<button type="button" class="link" data-unlink="${c.chat_id}">Отключить</button></li>`).join("");
@@ -72,15 +89,37 @@ window.AdmOrders = (() => {
       ${state.items.length >= LIMIT ? `<p class="muted">Показаны последние ${LIMIT} заказов.</p>` : ""}</div>`;
   }
 
+  // through the server: it also returns / credits points and tells the buyer and the inviter in Telegram
   async function setStatus(id, status) {
-    const { error } = await sb.from("orders").update({ status }).eq("id", id);
-    if (error) { toast("Не сохранилось", true); return; }
+    const { data: { session } } = await sb.auth.getSession();
+    let res;
+    try {
+      const r = await fetch(`${window.SITE.supabaseUrl}/functions/v1/status`, {
+        method: "POST", body: JSON.stringify({ id, status }),
+        headers: { "Content-Type": "application/json", apikey: window.SITE.supabaseKey, Authorization: `Bearer ${session && session.access_token}` },
+      });
+      res = await r.json();
+    } catch (e) { res = { error: "Нет связи с сервером" }; }
+    if (!res.ok) { toast(res.error || "Не сохранилось", true); render(); return; }
     state.items.find((o) => o.id === id).status = status;
-    toast(`Статус: ${ST[status]}`);
+    const extra = res.credited ? ` · пригласившему начислено ${res.credited} баллов` : res.refunded ? ` · покупателю вернули ${res.refunded} баллов` : res.revoked ? ` · начисление ${res.revoked} баллов отменено` : "";
+    toast(`Статус: ${ST[status]}${extra}`);
+    if (res.credited || res.refunded || res.revoked) await load(true);
     const open = app.querySelector(`.or[data-id="${id}"]`)?.open;
     window.AdmApp && window.AdmApp.badge(state.items.filter((x) => x.status === "new").length);
     render();
     if (open) app.querySelector(`.or[data-id="${id}"]`)?.setAttribute("open", "");
+  }
+
+  // manual fix of a buyer's balance: "+200" adds, "-200" removes
+  async function adjust(tg) {
+    const n = Math.round(Number(String(prompt(`Баллы ${who(tg)}: сейчас ${Math.max(0, state.balances[tg] || 0)}.\nСколько добавить? Чтобы списать, поставьте минус (например −200).`, "") || "").replace(/[−–]/g, "-").replace(/\s/g, "")));
+    if (!n) return;
+    const note = prompt("За что? (покупатель увидит это в истории баллов)", n > 0 ? "подарок от магазина" : "исправление") || "";
+    const { error } = await sb.from("points").insert({ tg_id: tg, amount: n, kind: "manual", note });
+    if (error) { toast("Не сохранилось: " + window.Adm.ru(error), true); return; }
+    toast(`Готово: ${n > 0 ? "+" : ""}${n} баллов`);
+    await load(true); render();
   }
 
   async function link() {
@@ -107,6 +146,8 @@ window.AdmOrders = (() => {
       if (!app.querySelector(".ords")) return;
       if (e.target.closest("[data-reload]")) show();
       if (e.target.closest("[data-link]")) link();
+      const pb = e.target.closest("[data-points]");
+      if (pb) adjust(+pb.dataset.points);
       const un = e.target.closest("[data-unlink]");
       if (un && confirm("Больше не присылать заказы в этот чат?")) {
         await sb.from("tg_admins").delete().eq("chat_id", un.dataset.unlink);
